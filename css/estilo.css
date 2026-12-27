@@ -116,6 +116,9 @@ tr.eu td{background:light-dark(#fff3bf,#4a3f0e)}
 .niveis{list-style:none;margin:0;padding:0}.niveis li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid var(--lin)}.niveis i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 14px/1 var(--cond);background:var(--pl2)}.niveis .foi i,.niveis .on i{background:#0b7a3e;color:#fff}.niveis .on{background:light-dark(#fff3bf,#4a3f0e);border-radius:10px;border-color:transparent}.niveis small{display:block;font-weight:500}.niveis .num{text-align:right;font-size:18px}
 .copas{display:block}
 
+.rival{font:800 14px/1 var(--cond);border-radius:20px;padding:4px 10px;border:1.5px solid #fff;color:#fff}.duelo .rival.car{background:#c81e2c}.duelo .rival.fre{background:#1553b5}
+.linhas p.adv{justify-content:flex-start;align-items:center}.adv span{flex:1}
+
 /* folha */
 dialog{border:0;background:var(--pl);color:var(--ink);width:min(520px,100%);max-width:100%;max-height:88dvh;margin:auto auto 0;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
 dialog[open]{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}dialog::backdrop{background:#03160dc9}@media(min-width:700px){dialog{margin:auto;border-radius:22px}}

@@ -306,11 +306,12 @@ const humorN = h => HUMOR.find(x => h >= x[0])[1];
 const fatorHumor = h => .35 + 1.3 * h / 100; // 50 é neutro: de 35% a 165% do público normal
 const procura = (k, r, adv) => Math.round(S.tor.n * .2 * fatorHumor(S.tor.h) * ({ E:.8, K:1.15, L:1.35 }[k] || 1) * (ehMata(k, r) ? 1.25 : 1) * clamp(1 + (S.f[adv] - MEDIA[minhaDiv()]) / 50, .8, 1.5));
 const esperado = d => 1 / (1 + Math.exp(-d / 11)); // aproveitamento que a diferença de força promete
-function reageTorcida(j, casa, gp, gc, passou, taca) { // compara o resultado com o que se esperava dele
+function reageTorcida(j, casa, gp, gc, passou, taca, rival = '') { // compara o resultado com o que se esperava dele
   const adv = j.m[casa ? 1 : 0], x = esperado(forcaMeu() - S.f[adv] + (ehNeutro(j.k, j.r) ? 0 : casa ? 6 : -6)), v = gp > gc ? 1 : gp < gc ? 0 : .5, t = S.tor;
   let d = (v - x) * 13 + clamp(gp - gc, -4, 4) * .8; if (passou !== undefined) d += passou ? 5 : -5 * x; if (taca) d += 15;
+  if (rival === 'carrasco' && v === 1) d += 6; if (rival === 'freguês' && !v) d -= 6;
   const antes = t.h; t.h = clamp(t.h + d - (t.h - 50) * .05, 0, 100); if (v === 1 && passou !== false) t.h = Math.max(t.h, antes); if (!v && !passou) t.h = Math.min(t.h, antes);
-  const nivel = x < .42 ? 'favorito' : x > .58 ? 'azarão' : 'do mesmo nível', txt = taca ? 'Título ' + daComp(j.k) : `${v === 1 ? 'Vitória' : v ? 'Empate' : 'Derrota'} por ${gp} a ${gc} contra ${T(adv).n} (${nivel})${passou === undefined ? '' : passou ? '. Classificado' : '. Eliminado'}`;
+  const nivel = x < .42 ? 'favorito' : x > .58 ? 'azarão' : 'do mesmo nível', txt = taca ? 'Título ' + daComp(j.k) : `${v === 1 ? 'Vitória' : v ? 'Empate' : 'Derrota'} por ${gp} a ${gc} contra ${T(adv).n} (${rival ? rival + ', ' : ''}${nivel})${passou === undefined ? '' : passou ? '. Classificado' : '. Eliminado'}`;
   t.log.unshift([txt, Math.round(t.h - antes)]); t.log.length = Math.min(t.log.length, 8);
   const alvo = TORC[minhaDiv()] * (.6 + .8 * t.h / 100) * (1 + Math.min(.35, pontosT(S.tro[S.eu] || []) / 1000)); t.n = Math.round(t.n + (alvo - t.n) * (alvo > t.n ? .02 : .01));
   return { de: antes, para: t.h, txt };
@@ -324,6 +325,7 @@ function encerraPartida(j, P) { // P é a Partida já terminada
   const { k, r, m } = j, eu = m[0] === S.eu ? 0 : 1, E = econ(k), casa = eu === 0 && !ehNeutro(k, r);
   m[2] = P.gol[0]; m[3] = P.gol[1]; if (P.pen) m.push(P.pen.s[0], P.pen.s[1]);
   P.ev.filter(e => e.t === 'gol').forEach(e => marca(k, e.p, m[e.l]));
+  const rival = tipoRival(m[1 - eu]); // como estava antes deste jogo
   registra(S.est, k, S.eu, m, S.ano);
   const res = P.gol[eu] > P.gol[1 - eu] ? 'V' : P.gol[eu] < P.gol[1 - eu] ? 'D' : 'E';
   S.res.push(res); if (S.res.length > 5) S.res.shift();
@@ -336,7 +338,7 @@ function encerraPartida(j, P) { // P é a Partida já terminada
   if (res === 'V') soma('Prêmio por vitória', E.vit);
   soma('Salários', -Math.round(folha() * parteFolha(k)));
   const passou = P.o.decide ? venceu(S.c[k], r, j.i, ehUnico(k, r)) === S.eu : undefined, final = P.o.decide && /^Final/.test(FASES[k][r]);
-  const tor = reageTorcida(j, eu === 0, P.gol[eu], P.gol[1 - eu], passou, final && passou);
+  const tor = reageTorcida(j, eu === 0, P.gol[eu], P.gol[1 - eu], passou, final && passou, rival);
   // cartões, lesões, energia e evolução
   const jogaram = new Set(P.jogou[eu]), cresc = [];
   S.jog.forEach(p => {
@@ -363,14 +365,21 @@ function encerraPartida(j, P) { // P é a Partida já terminada
 
 /* ---------- estatísticas do clube e ranking de troféus ---------- */
 // por competição: [jogos, vitórias, empates, derrotas, gols pró, gols contra]
-const estNova = desde => ({ desde, k: {}, casa: [0, 0], fora: [0, 0], art: {}, gol: null, pior: null, vit: 0, inv: 0, mVit: 0, mInv: 0, pub: null, comp: null, vend: null });
+const estNova = desde => ({ desde, k: {}, casa: [0, 0], fora: [0, 0], art: {}, adv: {}, gol: null, pior: null, vit: 0, inv: 0, mVit: 0, mInv: 0, pub: null, comp: null, vend: null });
 function registra(e, k, eu, m, ano) { // soma uma partida; pior e melhor placar: [pró, contra, adversário, ano, competição]
   const c = m[0] === eu ? 0 : 1, a = m[2 + c], b = m[3 - c], l = e.k[k] ??= [0, 0, 0, 0, 0, 0], v = a > b, lc = c ? e.fora : e.casa;
+  const x = (e.adv ??= {})[m[1 - c]] ??= [0, 0, 0]; x[v ? 0 : a === b ? 1 : 2]++; // confronto direto: [vitórias, empates, derrotas]
   l[0]++; l[v ? 1 : a === b ? 2 : 3]++; l[4] += a; l[5] += b; lc[0]++; lc[1] += v;
   e.vit = v ? e.vit + 1 : 0; e.inv = a >= b ? e.inv + 1 : 0; e.mVit = Math.max(e.mVit, e.vit); e.mInv = Math.max(e.mInv, e.inv);
   const maior = (x, p, q) => !x || p - q > Math.abs(x[0] - x[1]) || (p - q === Math.abs(x[0] - x[1]) && p > Math.max(x[0], x[1]));
   if (v && maior(e.gol, a, b)) e.gol = [a, b, m[1 - c], ano, k]; if (a < b && maior(e.pior, b, a)) e.pior = [a, b, m[1 - c], ano, k];
 }
+// Carrasco: os três que mais nos venceram. Freguês: os três que mais vencemos. Valem a partir de dois e só com saldo naquele sentido.
+function rivais(e = S.est) {
+  const tres = (a, b) => Object.entries(e.adv).map(([id, x]) => ({ id: +id, x })).filter(o => o.x[a] >= 2 && o.x[a] > o.x[b]).sort((p, q) => q.x[a] - p.x[a] || p.x[b] - q.x[b] || S.f[q.id] - S.f[p.id]).slice(0, 3);
+  return { car: tres(2, 0), fre: tres(0, 2) };
+}
+const tipoRival = id => { const r = rivais(); return r.car.some(o => o.id === id) ? 'carrasco' : r.fre.some(o => o.id === id) ? 'freguês' : ''; };
 function enxugaArt(s) { // guarda o elenco atual e os 40 maiores em gols e em jogos, para o jogo salvo não inchar
   const l = Object.entries(s.est.art), fica = new Set(s.jog.map(p => p.id)); [1, 2].forEach(i => [...l].sort((a, b) => b[1][i] - a[1][i]).slice(0, 40).forEach(x => fica.add(x[0])));
   s.est.art = Object.fromEntries(l.filter(x => fica.has(x[0]))); }
@@ -384,6 +393,7 @@ function trofeus() { // taças já guardadas mais as decididas na temporada em c
 const ordemGuardada = () => { const c = S.c; S.c = Object.fromEntries(TACAS.map(k => [k, {}])); const o = trofeus().map(x => x.id); S.c = c; return o; }; // sem as taças do ano em curso
 // jogos salvos antes das estatísticas: refaz as taças pelo histórico e os números pela temporada em curso
 function recupera(s) {
+  if (s.est && !s.est.adv) { const adv = {}; s.cal.slice(0, s.dia).forEach(d => d.forEach(([k, r]) => s.c[k]?.r[r]?.forEach(m => { const c = m[0] === s.eu ? 0 : m[1] === s.eu ? 1 : -1; if (c < 0 || m[2] === null) return; const a = m[2 + c], b = m[3 - c]; (adv[m[1 - c]] ??= [0, 0, 0])[a > b ? 0 : a === b ? 1 : 2]++; }))); s.est.adv = adv; }
   if (!s.tro) { s.tro = {}; s.posT = {}; s.hist.forEach(x => TACAS.forEach(k => { const meu = k === 'L' ? x.lib : k === x.k && x.fim === 'Campeão', id = meu ? s.eu : TIMES.findIndex((t, i) => i !== s.eu && t.n === x.camp[k]); if (id >= 0) daTaca(s.tro, id, k); })); }
   if (!s.est) { const e = s.est = estNova(s.ano);
     s.cal.slice(0, s.dia).forEach(d => d.forEach(([k, r]) => s.c[k].r[r].forEach(m => { if ((m[0] === s.eu || m[1] === s.eu) && m[2] !== null) registra(e, k, s.eu, m, s.ano); })));

@@ -26,6 +26,7 @@ node testes/estatisticas.js       # estatísticas, taças e jogos salvos antigos
 node testes/torneios.js 1 6       # estaduais, Copa do Brasil, Mundial, estádio e torcida
 node testes/trocas.js /tmp        # troca rápida de jogadores cansados (requer Playwright)
 node testes/reservas.js /tmp      # escalar os reservas (requer Playwright)
+node testes/rivais.js /tmp        # carrascos e fregueses (requer Playwright)
 ```
 
 Os clubes e divisões são os de 2027. As forças são estimativas feitas a partir dos resultados de 2026, e os jogadores são fictícios.
