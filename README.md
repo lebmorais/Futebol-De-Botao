@@ -1,6 +1,6 @@
 # Brasileirão de botão
 
-Jogo de gerenciar um clube de futebol, da Série D à Série A e à Libertadores, com partidas ao vivo em estética de futebol de botão. Feito primeiro para celular, em HTML, CSS e JavaScript puros, sem etapa de build.
+Jogo de gerenciar um clube de futebol, da Série D ao Mundial, passando por estaduais, Copa do Brasil e Libertadores, com partidas ao vivo em estética de futebol de botão. Feito primeiro para celular, em HTML, CSS e JavaScript puros, sem etapa de build.
 
 ## Jogar
 
@@ -23,6 +23,7 @@ node testes/telas.js /tmp        # percorre as telas (requer Playwright)
 node testes/penaltis.js /tmp     # disputa de pênaltis (requer Playwright)
 node testes/fases.js /tmp       # ícones de fase visíveis em todas as formações (requer Playwright)
 node testes/estatisticas.js       # estatísticas, taças e jogos salvos antigos
+node testes/torneios.js 1 6       # estaduais, Copa do Brasil, Mundial, estádio e torcida
 ```
 
 Os clubes e divisões são os de 2027. As forças são estimativas feitas a partir dos resultados de 2026, e os jogadores são fictícios.

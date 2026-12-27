@@ -115,6 +115,6 @@ class Partida {
   ateOFim() { let n = 0; while (!this.fim && n++ < 2000) this.passo(); }
 }
 function abrePartida(j) {
-  const c = S.c[j.k], casa = j.m[0] === S.eu, a = casa ? ladoMeu() : ladoIA(j.m[0]), b = casa ? ladoIA(j.m[1]) : ladoMeu(), unico = j.k === 'L' && j.r === 12, v = ehVolta(j.k, j.r) ? c.r[j.r - 1][j.i] : null;
-  return new Partida(a, b, { neutro: unico, decide: !!v || unico, antes: v ? [v[3], v[2]] : null });
+  const c = S.c[j.k], casa = j.m[0] === S.eu, a = casa ? ladoMeu() : ladoIA(j.m[0]), b = casa ? ladoIA(j.m[1]) : ladoMeu(), unico = ehUnico(j.k, j.r), v = ehVolta(j.k, j.r) ? c.r[j.r - 1][j.i] : null;
+  return new Partida(a, b, { neutro: ehNeutro(j.k, j.r), decide: !!v || unico, antes: v ? [v[3], v[2]] : null });
 }

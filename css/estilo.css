@@ -67,6 +67,7 @@ main{max-width:1080px;margin:auto;padding:16px 16px calc(92px + env(safe-area-in
 table{width:100%;border-collapse:collapse;font-family:var(--cond);font-variant-numeric:tabular-nums;font-size:16px;font-weight:600}
 th{font-size:14px;color:var(--mut);font-weight:600;padding:4px 3px;text-align:right}td{padding:6px 3px;text-align:right;border-top:1px solid var(--lin)}
 th.t,td.t{text-align:left;width:52%}td.t>span{display:flex;align-items:center;gap:7px}td.t em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}td.p{font-weight:800}
+.clas{table-layout:fixed}.clas th{width:27px}.clas th:last-child{width:34px}.clas th.t{width:auto}
 .pos{flex:none;width:25px;height:25px;display:grid;place-items:center;border-radius:7px;font-size:14px;background:var(--pl2)}
 .z1{background:#1553b5;color:#fff}.z2{background:#ffcf1a;color:#1d1600}.z3{background:#c81e2c;color:#fff}.z4{background:#0b7a3e;color:#fff}
 tr.eu td{background:light-dark(#fff3bf,#4a3f0e)}
@@ -100,10 +101,20 @@ tr.eu td{background:light-dark(#fff3bf,#4a3f0e)}
 .barras{display:grid;gap:12px}.barras div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline}.barras span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.barras .num{font-size:18px}.barras i{grid-column:1/-1;height:8px}.barras u{display:block;height:100%;min-width:4px;border-radius:0 4px 4px 0;background:light-dark(#0c7a45,#3aa66b)}
 .linhas p>b{text-align:right;white-space:normal}.linhas small,.barras small{font-weight:600}
 .taca{width:20px;height:20px;fill:currentColor;flex:none}.taca .asa{fill:none;stroke:currentColor;stroke-width:2}.t-L{color:light-dark(#1553b5,#8db8ff)}.t-A{color:light-dark(#b07a00,#ffcf1a)}.t-B{color:light-dark(#6b7780,#c3ced6)}.t-C{color:light-dark(#9a5524,#dd9560)}.t-D{color:light-dark(#0b7a3e,#5fd394)}
-.sala{display:grid;grid-template-columns:1.45fr repeat(4,1fr);gap:4px;text-align:center}.sala div{display:grid;justify-items:center;gap:3px}.sala .taca{width:38px;height:38px}.sala b{font-size:22px;line-height:1}.sala span{font:600 13px/1.3 var(--cond);color:var(--mut)}.sala .sem .taca{color:var(--lin)}
+.sala{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;text-align:center}.sala div{display:grid;justify-items:center;gap:3px}.sala .taca{width:38px;height:38px}.sala b{font-size:22px;line-height:1}.sala span{font:600 13px/1.3 var(--cond);color:var(--mut)}.sala .sem .taca{color:var(--lin)}
 .rank{list-style:none;margin:0;padding:0}.rank li{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 6px;border-top:1px solid var(--lin)}.rank li:first-child{border:0}.rank li.eu{background:light-dark(#fff3bf,#4a3f0e);border-radius:10px;border-color:transparent}.rank .pos{font:700 14px/1 var(--cond)}.rank p{display:flex;flex-wrap:wrap;gap:2px 10px;font:600 14px/1.3 var(--cond);color:var(--mut)}.rank p span{display:flex;align-items:center;gap:4px;white-space:nowrap}.rank p .taca{width:17px;height:17px}.rank strong{font-size:22px;font-weight:800}.rank strong small{font-size:13px;color:var(--mut);margin-left:3px}.mv{font-size:13px;font-weight:700;white-space:nowrap}
 .porc .t{width:38%}.porc th{white-space:nowrap}
 .ano{padding:10px 0;border-top:1px solid var(--lin);display:grid;grid-template-columns:52px 1fr;gap:8px}.ano:first-child{border:0}.ano>b{font-size:19px}.ano ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.ano li{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center}.ano li span{color:var(--mut);font-size:14px}
+
+.t-M{color:var(--ink)}.t-K{color:light-dark(#b3246b,#ff8fc4)}.t-E{color:light-dark(#0e7490,#67d3e6)}
+.campeao{justify-content:flex-start}.campeao>*{flex:none}.campeao>span{flex:1}
+
+/* torcida e estádio */
+.cara{flex:none}.cara circle{fill:var(--c)}.cara path{fill:none;stroke:#11201a;stroke-width:1.8;stroke-linecap:round}.h0{--c:#4fdc8c}.h1{--c:#a8e07a}.h2{--c:#ffcf1a}.h3{--c:#ffa04d}.h4{--c:#ff7a80}
+.tor{display:flex;line-height:1.25;gap:8px;align-items:center;justify-content:center;font-weight:600;margin-top:8px}.humor{display:flex;gap:14px;align-items:center}.humor b{display:block;font:700 24px/1.1 var(--tit)}.humor small{font:700 18px/1 var(--cond)}
+.termo{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#e8505a,#ffa04d 30%,#ffcf1a 50%,#a8e07a 70%,#2fae68)}.termo i{position:absolute;top:-4px;width:8px;height:20px;margin-left:-4px;border-radius:4px;background:var(--ink);box-shadow:0 0 0 2px var(--pl)}
+.niveis{list-style:none;margin:0;padding:0}.niveis li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid var(--lin)}.niveis i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 14px/1 var(--cond);background:var(--pl2)}.niveis .foi i,.niveis .on i{background:#0b7a3e;color:#fff}.niveis .on{background:light-dark(#fff3bf,#4a3f0e);border-radius:10px;border-color:transparent}.niveis small{display:block;font-weight:500}.niveis .num{text-align:right;font-size:18px}
+.copas{display:block}
 
 /* folha */
 dialog{border:0;background:var(--pl);color:var(--ink);width:min(520px,100%);max-width:100%;max-height:88dvh;margin:auto auto 0;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
@@ -131,5 +142,6 @@ dialog[open]{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}dialog::b
 .final{color:#fff;text-align:center;display:grid;justify-items:center;gap:10px;padding:16px 0 6px}.final h2{font-size:clamp(38px,11vw,60px)}
 .nivel{display:flex;gap:5px}.nivel i{height:9px;flex:1;border-radius:5px;background:var(--pl2)}.nivel .on{background:var(--am)}
 .obra{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--lin)}.obra:first-of-type{border:0;padding-top:0}
-@media(max-width:360px){.ctl button{font-size:13px}.cores button{width:40px;height:40px}}
+.fimj .per{color:#ffc2c5}
+@media(max-width:360px){.jogo{font-size:14px;gap:3px}.jogo span{gap:4px}.jogo span,.jogo b{overflow-wrap:anywhere}.jogo b{min-width:44px;font-size:17px}.clas th{width:17px}.clas th:last-child{width:25px}.clas :is(th,td){padding-left:0;padding-right:1px}.clas td.t>span{gap:5px}.ctl button{font-size:13px}.cores button{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
