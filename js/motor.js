@@ -415,6 +415,7 @@ function renovaMercado() {
   S.merc = l;
 }
 // Traz jogos salvos de versões antigas para a regra atual. Regra 2: valor por fase. Regra 3: estaduais, Copa do Brasil, Mundial e torcida.
+const REGRA = 3;
 function atualizaSalvo(s) {
   const era = S; S = s; const v = s.regra || 1;
   if (v < 2) s.merc.forEach(x => x.v = Math.round(valor(x.p) * (x.t === null ? .45 : 1.1) / 1000) * 1000);
@@ -426,7 +427,7 @@ function atualizaSalvo(s) {
     if (s.c.L.camp === undefined) for (let r = 0; r < 6; r++) s.cal.push([['M', r]]); // ainda dá tempo do Mundial deste ano
     s.tor = torNova(TORC[minhaDiv()] * .9, 40 + s.res.filter(x => x === 'V').length * 6);
   }
-  recupera(s); s.regra = 3;
+  recupera(s); s.regra = REGRA;
   if (v < 3 && s.dia === 0) montaTemporada(); // a temporada ainda não começou: já entra no calendário novo
   S = era; return s;
 }
@@ -459,7 +460,7 @@ function criaClube(cl) {
   const f = TIMES.map(t => t.f), reg = u => Math.abs(UFS.indexOf(u) - UFS.indexOf(cl.uf));
   // o novo clube ocupa a vaga do time mais fraco da vizinhança
   const eu = [...DIV0.D].sort((a, b) => reg(TIMES[a].uf) - reg(TIMES[b].uf) || f[a] - f[b])[0];
-  S = { v: 1, regra: 3, tor: torNova(), sem: Math.floor(rnd() * 1e9), ano: 2027, eu, clube: { ...cl, ext: false }, f, div: { A:[...DIV0.A], B:[...DIV0.B], C:[...DIV0.C], D:[...DIV0.D] },
+  S = { v: 1, regra: REGRA, tor: torNova(), sem: Math.floor(rnd() * 1e9), ano: 2027, eu, clube: { ...cl, ext: false }, f, div: { A:[...DIV0.A], B:[...DIV0.B], C:[...DIV0.C], D:[...DIV0.D] },
     lib: LIB0.map(n => TIMES.findIndex(t => t.n === n)), jog: [], xi: [], forma: '4-4-2', ment: 0, cx: 500e3, ext: [], obra: { est:0, ct:0, base:0 }, foi: {}, prox: 1,
     av: [], res: [], hist: [], jogos: 0, merc: [], prop: null, vel: 1, som: true, est: estNova(2027), tro: {}, posT: {} };
   f[eu] = 46;

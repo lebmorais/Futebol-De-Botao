@@ -25,6 +25,7 @@ async function ligaNuvem() {
   } catch { nuvem.est = 'local'; }
 }
 function ofereceNuvem(g) {
+  nuvem.outro = g;
   const q = `${esc(g.clube.n)}, temporada ${+g.ano}`, usa = () => { S = atualizaSalvo(g); cache = {}; nuvem.pronta = true; nuvem.est = 'ok'; try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch {} fechaFolha(); vai('inicio'); };
   if (!S) { nuvem.pronta = true; const e = $('#retoma'); if (e) { e.innerHTML = `<div class="retoma"><span>Jogo salvo: <b>${q}</b></span><button class="sec" id="usa">Continuar</button></div>`; $('#usa').onclick = usa; } return; }
   abreFolha(`<h2>Há um jogo mais recente na sua conta</h2><p>${q}. Qual você quer usar?</p><button class="cta" id="usa">Usar o da conta</button><button class="sec" id="fica">Ficar com o deste aparelho</button>`);
@@ -45,10 +46,11 @@ const siglaDe = n => { const l = n.normalize('NFD').replace(/[^A-Za-z ]/g, '').t
 function telaFunda() {
   let d = { n: '', s: '', uf: 'SP', c1: '#f07a1b', c2: '#14224f', e: 'd' }; try { d = { ...d, ...JSON.parse(localStorage.getItem(RASC)) }; } catch {}
   const cor = (k, t) => `<fieldset><legend>${t}</legend><div class="cores" data-k="${k}">${PALETA.map(([n, c]) => `<button type="button" id="${k}-${c.slice(1)}" style="background:${c}" data-c="${c}" aria-label="${n}"></button>`).join('')}</div></fieldset>`;
-  app.innerHTML = `<div class="funda"><div class="esq"><h1>Brasileirão de botão</h1><p>Funde um clube, comece na Série D e suba até a Libertadores.</p><div id="retoma"></div><div class="vitrine" id="vit"></div></div>
+  app.innerHTML = `<div class="funda"><div class="esq"><h1>Brasileirão de botão</h1><p>Funde um clube, comece na Série D e suba até a Libertadores.</p><div id="retoma"></div><button type="button" class="sec" id="tenho">Já tenho um jogo em outro aparelho</button><div class="vitrine" id="vit"></div></div>
   <form id="ff"><label class="campo"><span>Nome do clube</span><input type="text" id="fn" maxlength="22" autocomplete="off" placeholder="Ex.: Atlético do Bairro" required></label>
   <div class="dupla"><label class="campo"><span>Sigla</span><input type="text" id="fs" maxlength="3" autocomplete="off"></label><label class="campo"><span>Estado</span><select id="fu">${Object.keys(NOMEUF).sort((a, b) => NOMEUF[a].localeCompare(NOMEUF[b])).map(u => `<option value="${u}">${NOMEUF[u]}</option>`).join('')}</select></label></div>
   ${cor('c1', 'Cor principal')}${cor('c2', 'Segunda cor')}<fieldset><legend>Estampa do botão</legend><div class="estampas" id="est"></div></fieldset><button class="cta">Fundar clube</button></form></div>`;
+  $('#tenho').onclick = () => { abreFolha(`<h2>Trazer de outro aparelho</h2><p>No outro aparelho, toque no escudo do clube e em “Copiar save”.</p>${colaHTML}<button class="sec" data-x>Cancelar</button>`); ligaCola(); };
   const fn = $('#fn'), fs = $('#fs'), fu = $('#fu'); fn.value = d.n; fs.value = d.s; fu.value = d.uf;
   const pinta = () => { const sg = (d.s || siglaDe(d.n || 'Meu time')).toUpperCase(); fs.placeholder = siglaDe(d.n || 'Meu time'); $('#vit').innerHTML = botao({ ...d, s: sg }, 172);
     $('#est').innerHTML = ESTAMPAS.map(([e, n]) => `<button type="button" id="est-${e}" data-e="${e}" aria-label="${n}" aria-pressed="${d.e === e}">${botao({ ...d, e }, 38, '')}</button>`).join('');
@@ -63,12 +65,12 @@ function telaFunda() {
 const IC = { inicio:'<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>', elenco:'<circle cx="8" cy="8" r="4"/><circle cx="17" cy="9" r="3"/><path d="M2 20c0-4 3-6 6-6s6 2 6 6M16 14c3 0 6 2 6 5"/>', mercado:'<path d="M4 8h14l-3-4M20 16H6l3 4"/>', tabelas:'<path d="M4 5h16M4 12h16M4 19h16M9 5v14"/>', clube:'<path d="M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6z"/>' };
 const ABAS = [['inicio','Início'],['elenco','Elenco'],['mercado','Mercado'],['tabelas','Tabelas'],['clube','Clube']];
 function casca(h, duas) {
-  const k = minhaDiv(); app.innerHTML = `<header class="topo">${botao(S.clube, 42)}<div><b>${esc(S.clube.n)}</b><small>${NOMEC[k]}, ${S.ano}</small></div><button class="atu" id="atu" aria-label="Atualizar a página" title="Atualizar a página"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button><div class="cx"><small>Caixa</small><b>${din(S.cx)}</b></div></header><main class="${duas ? 'duas' : ''}">${h}</main>
+  const k = minhaDiv(); app.innerHTML = `<header class="topo"><button class="esc" id="cfg" aria-label="Configurações" title="Configurações">${botao(S.clube, 42)}</button><div><b>${esc(S.clube.n)}</b><small>${NOMEC[k]}, ${S.ano}</small></div><button class="atu" id="atu" aria-label="Atualizar a página" title="Atualizar a página"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button><div class="cx"><small>Caixa</small><b>${din(S.cx)}</b></div></header><main class="${duas ? 'duas' : ''}">${h}</main>
   <nav class="menu" aria-label="Principal">${ABAS.map(([i, n]) => `<button data-aba="${i}" ${aba === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg>${n}</button>`).join('')}</nav>`;
-  $('#atu').onclick = atualizaPagina;
+  $('#atu').onclick = atualizaPagina; $('#cfg').onclick = () => vai('config');
   $('.menu').onclick = e => { const b = e.target.closest('[data-aba]'); if (b) vai(b.dataset.aba); };
 }
-function vai(a, fica) { mesa?.fecha(); mesa = null; const y = fica ? scrollY : 0; aba = a; ({ inicio: telaInicio, elenco: telaElenco, mercado: telaMercado, tabelas: telaTabelas, clube: telaClube })[a](); scrollTo(0, y); }
+function vai(a, fica) { mesa?.fecha(); mesa = null; const y = fica ? scrollY : 0; aba = a; ({ inicio: telaInicio, elenco: telaElenco, mercado: telaMercado, tabelas: telaTabelas, clube: telaClube, config: telaConfig })[a](); scrollTo(0, y); }
 
 // Baixa de novo os arquivos do jogo (o navegador pode ter guardado uma versão antiga) e recarrega na mesma aba.
 async function atualizaPagina() {
@@ -239,13 +241,57 @@ function telaClube() {
   if (sub === 'tor') { casca(abasC + torcidaHTML(), true); liga(); obras(); return; }
   const o = q => { const x = OBRAS[q], n = S.obra[q], c = x.custo[n], ds = q === 'ct' ? 'Jogadores evoluem mais e se recuperam antes' : 'Jovens melhores sobem todo ano';
     return `<div class="obra"><div class="cab"><b>${x.n}</b><span class="mut">Nível ${n + 1} de ${x.custo.length + 1}</span></div><div class="nivel">${Array.from({ length: x.custo.length + 1 }, (_, i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div><p class="mut">${ds}.</p>${c ? `<button class="sec" data-o="${q}" ${S.cx < c ? 'disabled style="opacity:.5"' : ''}>Ampliar por ${din(c)}</button>` : ''}</div>`; };
-  const est = { ok: 'Salvo neste aparelho e na sua conta.', local: 'Salvo só neste navegador.', procurando: 'Salvo neste navegador. Conectando à sua conta…', erro: 'Salvo neste navegador. A cópia na conta falhou e será refeita no próximo jogo.' }[nuvem.est];
   casca(`${abasC}<div class="col"><section class="cx1"><h3>Estrutura</h3><div>${['ct', 'base'].map(o).join('')}</div><button class="sec" id="vest">Estádio: ${mil(capacidade())} lugares</button></section></div>
   <div class="col"><section class="cx1"><h3>Contas de ${S.ano}</h3><div class="linhas">${S.ext.map(([t, v]) => `<p><span>${t}</span><b class="${v < 0 ? 'per' : ''}">${din(v)}</b></p>`).join('') || '<p>Nada entrou nem saiu ainda.</p>'}<p><span>Folha por jogo<small class="mut copas">40% no estadual e na Copa do Brasil</small></span><b>${din(folha())}</b></p></div></section>
-  <section class="cx1"><h3>História</h3><div class="linhas">${S.hist.map(x => `<p><span>${x.ano}, ${NOMEC[x.k]}${!x.copas && x.lib ? ' e campeão da Libertadores' : ''}${x.copas ? `<small class="mut copas">${x.copas.map(q => q.join(': ')).join('; ')}</small>` : ''}</span><b>${x.fim}${x.sobe ? ', subiu' : x.cai ? ', caiu' : ''}</b></p>`).join('') || '<p>A primeira temporada está em andamento.</p>'}</div></section>
-  <section class="cx1"><h3>Jogo</h3><p class="mut">${est}</p><div class="lado"><claude-share></claude-share><claude-comment></claude-comment></div><button class="sec per" id="nv">Começar outro clube</button><p class="mut">Clubes, divisões e estaduais são os de 2027 (Amapá e Roraima, 2026). As forças são estimativas a partir dos resultados de 2026 e os jogadores são fictícios.</p></section></div>`, true);
+  <section class="cx1"><h3>História</h3><div class="linhas">${S.hist.map(x => `<p><span>${x.ano}, ${NOMEC[x.k]}${!x.copas && x.lib ? ' e campeão da Libertadores' : ''}${x.copas ? `<small class="mut copas">${x.copas.map(q => q.join(': ')).join('; ')}</small>` : ''}</span><b>${x.fim}${x.sobe ? ', subiu' : x.cai ? ', caiu' : ''}</b></p>`).join('') || '<p>A primeira temporada está em andamento.</p>'}</div></section></div>`, true);
   liga();
   obras(); $('#vest').onclick = () => { sub = 'tor'; vai('clube'); };
+}
+
+/* ---------- configurações e save em texto ---------- */
+// O save vira "BDB1:" + base64 do JSON compactado + ";". O ponto e vírgula e a soma do gzip acusam texto cortado. BDB0 é o mesmo sem compactar.
+const b64 = u => { let t = ''; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(t); };
+const passa = (u, f) => new Response(new Blob([u]).stream().pipeThrough(f)).arrayBuffer().then(x => new Uint8Array(x));
+async function saveEmTexto(s) {
+  const u = new TextEncoder().encode(JSON.stringify(s)); if (!window.CompressionStream) return `BDB0:${b64(u)};`;
+  return `BDB1:${b64(await passa(u, new CompressionStream('gzip')))};`;
+}
+// O texto pode ter vindo de outra pessoa: nada que vire marcação entra no jogo.
+const limpa = x => typeof x === 'string' ? x.replace(/[<>"`]/g, '') : Array.isArray(x) ? x.map(limpa) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [limpa(k), limpa(v)])) : x;
+async function textoEmSave(t) {
+  t = t.replace(/[\s\u200b-\u200d\u2060\ufeff]/g, ''); if (!t) throw Error('Cole o texto do save primeiro.');
+  const m = t.match(/BDB([01]):([A-Za-z0-9+/=]+)(;?)/); if (!m) throw Error('Esse texto não é um save do jogo.');
+  if (!m[3]) throw Error('O texto veio incompleto. Copie de novo no outro aparelho e cole inteiro.');
+  if (m[1] === '1' && !window.DecompressionStream) throw Error('Este navegador é antigo demais para abrir o save. Atualize-o e tente de novo.');
+  let g; try { let u = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)); if (m[1] === '1') u = await passa(u, new DecompressionStream('gzip')); g = limpa(JSON.parse(new TextDecoder().decode(u))); } catch { throw Error('O texto está danificado. Copie de novo no outro aparelho.'); }
+  if (g?.regra > REGRA) throw Error('Esse save é de uma versão mais nova do jogo. Atualize a página e tente de novo.');
+  const era = S;
+  try { // converte e exercita o save antes de aceitar
+    const c = g.clube; if (g.v !== 1 || !c.n || !c.s || ![c.c1, c.c2].every(x => /^#[0-9a-f]{6}$/i.test(x)) || !NOMEUF[c.uf] || !TIMES[g.eu] || !(g.ano > 2000) || !Number.isFinite(g.cx)) throw 0;
+    g = atualizaSalvo(g); S = g; cache = {}; if (!FORMA[S.forma] || !minhaDiv() || S.jog.length < 11 || !(forcaMeu() > 0)) throw 0; DIVS.forEach(k => tabela(k)); trofeus(); rivais(); meuJogo(S.dia); ladoMeu();
+  } catch { throw Error('Esse save não pôde ser aberto.'); } finally { S = era; cache = {}; }
+  return g;
+}
+const resumo = g => `${esc(g.clube.n)} (${NOMEC[DIVS.find(k => g.div[k].includes(g.eu))]}, ${+g.ano})`;
+const colaHTML = `<label class="campo"><span>Texto do save</span><textarea id="tx" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole aqui o texto copiado no outro aparelho"></textarea></label><p class="per" id="tm" role="alert"></p><button class="cta" id="tc">Carregar save</button>`;
+function ligaCola() {
+  $('#tc').onclick = async () => {
+    const m = $('#tm'), b = $('#tc'); m.textContent = ''; b.disabled = true; let g; try { g = await textoEmSave($('#tx').value); } catch (e) { m.textContent = e.message; return; } finally { b.disabled = false; }
+    const atual = S || leLocal() || nuvem.outro, usa = () => { S = g; cache = {}; tab = { k: null, v: 'tab', g: null, r: null }; try { localStorage.removeItem(RASC); } catch {} fechaFolha(); salva(); vai('inicio'); recado(`${S.clube.n} carregado.`); };
+    if (atual?.clube) confirma('Trocar o jogo atual?', `${resumo(atual)} será substituído por ${resumo(g)}. Não dá para desfazer.`, 'Trocar', usa); else usa();
+  };
+}
+function telaConfig() {
+  const est = { ok: 'Salvo neste aparelho e na sua conta.', local: 'Salvo só neste navegador.', procurando: 'Salvo neste navegador. Conectando à sua conta…', erro: 'Salvo neste navegador. A cópia na conta falhou e será refeita no próximo jogo.' }[nuvem.est];
+  casca(`<h2 class="todo tc">Configurações</h2><div class="col"><section class="cx1"><h3>Levar para outro aparelho</h3><p>Copie o save e envie para você mesmo, por mensagem ou e-mail. No outro aparelho, abra o jogo e cole o texto.</p>
+    <textarea id="sv" rows="3" readonly aria-label="Save do jogo em texto">Preparando…</textarea><button class="cta" id="cs" disabled>Copiar save</button><p class="mut">O texto é uma cópia do jogo de agora. O que você jogar depois não passa sozinho para o outro aparelho.</p></section>
+    <section class="cx1"><h3>Trazer de outro aparelho</h3>${colaHTML}</section></div>
+  <div class="col"><section class="cx1"><h3>Este jogo</h3><p class="mut">${est}</p><div class="lado"><claude-share></claude-share><claude-comment></claude-comment></div><button class="sec per" id="nv">Começar outro clube</button><p class="mut">Clubes, divisões e estaduais são os de 2027 (Amapá e Roraima, 2026). As forças são estimativas a partir dos resultados de 2026 e os jogadores são fictícios.</p></section></div>`, true);
+  ligaCola();
+  // o texto fica pronto antes do toque: alguns navegadores só deixam copiar na hora do clique
+  const sv = $('#sv'), cs = $('#cs'); saveEmTexto(S).then(t => { sv.value = t; cs.disabled = false; }).catch(() => { sv.value = 'Não foi possível gerar o texto neste navegador.'; });
+  cs.onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(sv.value); ok = true; } catch { sv.focus(); sv.select(); sv.setSelectionRange(0, sv.value.length); try { ok = document.execCommand('copy'); } catch {} }
+    recado(ok ? 'Save copiado.' : 'O texto está selecionado. Toque nele e escolha Copiar.'); };
   $('#nv').onclick = () => confirma('Começar outro clube?', `${esc(S.clube.n)} só é apagado quando você fundar o novo.`, 'Continuar', () => { const velho = S; S = null; telaFunda(); $('#retoma').innerHTML = `<div class="retoma"><span>${esc(velho.clube.n)} continua salvo.</span><button class="sec" id="volta">Voltar</button></div>`; $('#volta').onclick = () => { S = velho; cache = {}; vai('inicio'); }; });
 }
 
@@ -323,6 +369,6 @@ function telaFinal() {
 }
 
 /* ---------- partida inicial ---------- */
-const g0 = leLocal(); if (g0?.v === 1) { S = atualizaSalvo(g0); cache = {}; let a = 'inicio'; try { a = sessionStorage.getItem(CHAVE + '-aba') || a; sessionStorage.removeItem(CHAVE + '-aba'); } catch {} vai(ABAS.some(x => x[0] === a) ? a : 'inicio'); } else telaFunda();
+const g0 = leLocal(); if (g0?.v === 1) { S = atualizaSalvo(g0); cache = {}; let a = 'inicio'; try { a = sessionStorage.getItem(CHAVE + '-aba') || a; sessionStorage.removeItem(CHAVE + '-aba'); } catch {} vai(a === 'config' || ABAS.some(x => x[0] === a) ? a : 'inicio'); } else telaFunda();
 ligaNuvem();
 }

@@ -119,6 +119,10 @@ tr.eu td{background:light-dark(#fff3bf,#4a3f0e)}
 .rival{font:800 14px/1 var(--cond);border-radius:20px;padding:4px 10px;border:1.5px solid #fff;color:#fff}.duelo .rival.car{background:#c81e2c}.duelo .rival.fre{background:#1553b5}
 .linhas p.adv{justify-content:flex-start;align-items:center}.adv span{flex:1}
 
+/* configurações */
+.esc{flex:none;border-radius:50%}.tc{color:#fff}
+textarea{display:block;width:100%;border:2px solid var(--lin);border-radius:12px;background:var(--pl);color:inherit;padding:10px 12px;font:16px/1.35 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;resize:vertical}textarea[readonly]{color:var(--mut);background:var(--pl2)}#tm:empty{display:none}
+
 /* folha */
 dialog{border:0;background:var(--pl);color:var(--ink);width:min(520px,100%);max-width:100%;max-height:88dvh;margin:auto auto 0;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
 dialog[open]{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}dialog::backdrop{background:#03160dc9}@media(min-width:700px){dialog{margin:auto;border-radius:22px}}
