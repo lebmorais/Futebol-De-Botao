@@ -249,21 +249,26 @@ function telaClube() {
 }
 
 /* ---------- configurações e save em texto ---------- */
-// O save vira "BDB1:" + base64 do JSON compactado + ";". O ponto e vírgula e a soma do gzip acusam texto cortado. BDB0 é o mesmo sem compactar.
-const b64 = u => { let t = ''; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(t); };
+// O save vira "BDB2:" + base32 do JSON compactado + ";". Base32 não distingue maiúsculas de minúsculas, que alguns apps trocam no caminho.
+// O ponto e vírgula e a soma do gzip acusam texto cortado. BDB3 é o mesmo sem compactar; BDB1 e BDB0 são os antigos, em base64.
+const A32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const b32 = u => { let t = '', n = 0, k = 0; for (const x of u) { n = (n << 8 | x) & 4095; k += 8; while (k >= 5) t += A32[n >> (k -= 5) & 31]; } return k ? t + A32[n << (5 - k) & 31] : t; };
+const de32 = t => { const u = []; let n = 0, k = 0; for (const c of t.toUpperCase()) { const v = A32.indexOf(c); if (v < 0) throw 0; n = (n << 5 | v) & 4095; k += 5; if (k >= 8) u.push(n >> (k -= 8) & 255); } return Uint8Array.from(u); };
 const passa = (u, f) => new Response(new Blob([u]).stream().pipeThrough(f)).arrayBuffer().then(x => new Uint8Array(x));
 async function saveEmTexto(s) {
-  const u = new TextEncoder().encode(JSON.stringify(s)); if (!window.CompressionStream) return `BDB0:${b64(u)};`;
-  return `BDB1:${b64(await passa(u, new CompressionStream('gzip')))};`;
+  const u = new TextEncoder().encode(JSON.stringify(s)); if (!window.CompressionStream) return `BDB3:${b32(u)};`;
+  return `BDB2:${b32(await passa(u, new CompressionStream('gzip')))};`;
 }
 // O texto pode ter vindo de outra pessoa: nada que vire marcação entra no jogo.
 const limpa = x => typeof x === 'string' ? x.replace(/[<>"`]/g, '') : Array.isArray(x) ? x.map(limpa) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [limpa(k), limpa(v)])) : x;
 async function textoEmSave(t) {
   t = t.replace(/[\s\u200b-\u200d\u2060\ufeff]/g, ''); if (!t) throw Error('Cole o texto do save primeiro.');
-  const m = t.match(/BDB([01]):([A-Za-z0-9+/=]+)(;?)/); if (!m) throw Error('Esse texto não é um save do jogo.');
+  const m = t.match(/BDB([0-3]):([A-Z0-9+/=]+)(;?)/i); if (!m) throw Error('Esse texto não é um save do jogo.');
   if (!m[3]) throw Error('O texto veio incompleto. Copie de novo no outro aparelho e cole inteiro.');
-  if (m[1] === '1' && !window.DecompressionStream) throw Error('Este navegador é antigo demais para abrir o save. Atualize-o e tente de novo.');
-  let g; try { let u = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)); if (m[1] === '1') u = await passa(u, new DecompressionStream('gzip')); g = limpa(JSON.parse(new TextDecoder().decode(u))); } catch { throw Error('O texto está danificado. Copie de novo no outro aparelho.'); }
+  const zip = m[1] === '1' || m[1] === '2', velho = m[1] < 2;
+  if (velho && (m[2] === m[2].toLowerCase() || m[2] === m[2].toUpperCase())) throw Error('As maiúsculas e minúsculas do texto se perderam no caminho. Atualize a página no outro aparelho e copie de novo.');
+  if (zip && !window.DecompressionStream) throw Error('Este navegador é antigo demais para abrir o save. Atualize-o e tente de novo.');
+  let g; try { let u = velho ? Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)) : de32(m[2]); if (zip) u = await passa(u, new DecompressionStream('gzip')); g = limpa(JSON.parse(new TextDecoder().decode(u))); } catch { throw Error('O texto está danificado. Copie de novo no outro aparelho.'); }
   if (g?.regra > REGRA) throw Error('Esse save é de uma versão mais nova do jogo. Atualize a página e tente de novo.');
   const era = S;
   try { // converte e exercita o save antes de aceitar

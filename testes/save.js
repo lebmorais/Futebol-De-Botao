@@ -1,6 +1,6 @@
 // node testes/save.js [pasta] : copia o save num aparelho e cola em outro, com textos cortados, danificados e maliciosos
 const { chromium } = require('playwright'), path = require('path'), zlib = require('zlib'), out = process.argv[2] || '.', url = 'file://' + path.join(__dirname, '../index.html');
-const faz = o => 'BDB1:' + zlib.gzipSync(JSON.stringify(o)).toString('base64') + ';', le = t => JSON.parse(zlib.gunzipSync(Buffer.from(t.slice(5, -1), 'base64')));
+const faz = o => 'BDB1:' + zlib.gzipSync(JSON.stringify(o)).toString('base64') + ';', de32 = t => { const b = [...t].map(c => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0')).join(''); return Buffer.from(b.match(/.{8}/g).map(x => parseInt(x, 2))); }, le = t => JSON.parse(zlib.gunzipSync(de32(t.slice(5, -1))));
 (async () => { const b = await chromium.launch(), er = [], certo = (t, c) => { if (!c) er.push(t); };
   const abre = async (w = 390, tema = 'light', o = {}) => { const p = await (await b.newContext({ viewport: { width: w, height: 900 }, colorScheme: tema, ...o })).newPage(); p.on('pageerror', e => er.push(e.message)); await p.goto(url); return p; };
   const funda = async (p, n) => { await p.fill('#fn', n); await p.click('.funda .cta'); }, texto = async p => { await p.click('#cfg'); await p.waitForSelector('#cs:not([disabled])'); return p.inputValue('#sv'); };
@@ -13,11 +13,13 @@ const faz = o => 'BDB1:' + zlib.gzipSync(JSON.stringify(o)).toString('base64') +
   // aparelho 2: sem clube, cola na fundação o texto quebrado em linhas e com conversa em volta
   const c = await abre(320, 'dark'); await c.click('#tenho'); await c.screenshot({ path: out + '/colar-320.png' }); await largura(c, 'colar'); await c.fill('#tx', 'Oi, segue o save:\n' + t.match(/.{1,500}/g).join('\n') + '\nabraço'); await c.click('#tc'); await c.waitForSelector('.topo');
   certo('mesmo jogo', await estado(c) === antes); await c.reload(); certo('continua salvo', await estado(c) === antes);
+  // maiúsculas trocadas no caminho não atrapalham; o formato antigo continua abrindo se elas chegaram inteiras
+  const velho = faz(le(t)); for (const [n, x] of [['minúsculo', t.toLowerCase()], ['só o começo minúsculo', 'bdb2' + t.slice(4)], ['antigo', velho], ['antigo com começo minúsculo', 'bdb1' + velho.slice(4)]]) { const q = await abre(); await q.click('#tenho'); await q.fill('#tx', x); await q.click('#tc'); await q.waitForFunction(() => document.querySelector('.topo') || document.querySelector('#tm')?.textContent); certo(n, await q.$('.topo') && await estado(q) === antes); await q.context().close(); }
   // aparelho 3: já tem clube; textos ruins não mexem nele
   const d = await abre(320, 'dark'); await funda(d, 'Outro Clube'); await d.click('#cfg'); await d.screenshot({ path: out + '/config-320.png', fullPage: true }); await largura(d, 'config 320'); const era = await estado(d);
   const ruim = async (n, x, re) => { await d.fill('#tx', x); await d.click('#tc'); await d.waitForFunction(() => document.querySelector('#tm').textContent); certo(n + ': ' + await d.textContent('#tm'), re.test(await d.textContent('#tm'))); certo(n + ' mexeu no jogo', await estado(d) === era); };
   await ruim('vazio', ' ', /Cole/); await ruim('qualquer', 'bom dia', /não é um save/); await ruim('cortado', t.slice(0, 900), /incompleto/); await ruim('danificado', t.slice(0, 900) + 'AAAA' + t.slice(904), /danificado/);
-  await ruim('versão nova', faz({ ...le(t), regra: 99 }), /mais nova/); await ruim('sem elenco', faz({ ...le(t), jog: [] }), /não pôde/); await ruim('outro json', faz({ a: 1 }), /não pôde/);
+  await ruim('antigo todo minúsculo', velho.toLowerCase(), /maiúsculas/); await ruim('versão nova', faz({ ...le(t), regra: 99 }), /mais nova/); await ruim('sem elenco', faz({ ...le(t), jog: [] }), /não pôde/); await ruim('outro json', faz({ a: 1 }), /não pôde/);
   await d.fill('#tx', t); await d.click('#tc'); await d.click('dialog [data-x]'); certo('cancelar mantém', await estado(d) === era); await d.click('#tc'); await d.waitForSelector('#sim'); await d.screenshot({ path: out + '/trocar-320.png' }); await d.click('#sim'); await d.waitForSelector('#joga, #fimt'); certo('troca aceita', await estado(d) === antes);
   // save com marcação escondida em nomes e códigos
   const mau = le(t), x = '"><img src=x onerror="window.furo=1">'; mau.clube.n = 'Mau' + x; mau.clube.s = x; mau.jog.forEach(p => { p.n += x; p.p += ''; }); mau.av = [x]; mau.merc.forEach(m => m.p.n += x); mau.hist[0].fim = x; mau.tor.log = [[x, x]]; mau.jog[0].id += x;
