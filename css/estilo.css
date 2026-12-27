@@ -87,6 +87,9 @@ tr.eu td{background:light-dark(#fff3bf,#4a3f0e)}
 .en{height:5px;border-radius:3px;background:var(--lin);margin-top:5px;overflow:hidden;max-width:120px}.en i{display:block;height:100%;background:#2a9d5e}.en .b{background:#e0a100}.en .c{background:#d3202f}
 .opc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
+.selo{display:block;width:max-content;font-size:14px;font-weight:700}.s-prom,.s-evo{color:var(--vd)}.s-auge{color:light-dark(#7a5a00,#ffcf1a)}.s-dec{color:var(--vm)}
+.opc.tres{grid-template-columns:repeat(3,1fr);gap:8px}.tres select{padding:0 6px}
+
 /* folha */
 dialog{border:0;background:var(--pl);color:var(--ink);width:min(520px,100%);max-width:100%;max-height:88dvh;margin:auto auto 0;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
 dialog[open]{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}dialog::backdrop{background:#03160dc9}@media(min-width:700px){dialog{margin:auto;border-radius:22px}}

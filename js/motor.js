@@ -23,9 +23,15 @@ function criaJogador(r, pos, alvo, idade, id, es) {
   const pot = Math.round(alvo + Math.max(0, (27 - idade) * (.4 + r() * 1.5)));
   return { id, n, p: pos, a: a.map(Math.round), id0: idade, pot: Math.min(97, pot) };
 }
-const valor = p => { const o = nota(p), i = p.id0;
-  const fi = i <= 20 ? 1.35 : i <= 23 ? 1.25 : i <= 28 ? 1.05 : i <= 30 ? .85 : i <= 32 ? .55 : i <= 34 ? .3 : .15;
-  return Math.round(60e3 * Math.exp(.19 * (o - 45)) * fi * (1 + Math.max(0, p.pot - o) * .02) / 1000) * 1000; };
+// Fase da carreira: a mesma regra define o rótulo nas telas e o peso no valor.
+const FASE_N = { prom: 'Muito a evoluir', evo: 'Pode evoluir', auge: 'No auge', dec: 'Em declínio' };
+const margem = p => p.id0 < 30 ? Math.max(0, p.pot - ovr(p)) : 0; // quanto ainda pode crescer (a evolução para aos 30)
+const fase = p => p.id0 > 30 ? 'dec' : margem(p) >= 8 ? 'prom' : margem(p) >= 3 ? 'evo' : 'auge';
+const pesoFase = p => { const f = fase(p);
+  if (f === 'dec') return [.75, .6, .45, .3][p.id0 - 31] ?? .15;
+  if (f === 'auge') return p.id0 > 28 ? 1 : 1.15;
+  return 1.05 + .05 * Math.min(20, margem(p)); };
+const valor = p => Math.round(60e3 * Math.exp(.19 * (nota(p) - 45)) * pesoFase(p) / 1000) * 1000;
 const salario = p => Math.round(60e3 * Math.exp(.17 * (nota(p) - 45)) * .004 / 10) * 10;
 const novo = p => Object.assign(p, { en: 100, les: 0, sus: 0, am: 0, g: 0, j: 0 });
 
@@ -282,6 +288,8 @@ function renovaMercado() {
   for (let n = 0; n < 6; n++) { const p = criaJogador(rnd, POS[ri(0, 5)], f + gauss() * 2.5 - 1, ri(24, 34), 'l' + S.prox++); l.push({ t: null, p, v: Math.round(valor(p) * .45 / 1000) * 1000 }); }
   S.merc = l;
 }
+// jogos salvos com a regra antiga de valor têm os preços da lista refeitos uma vez
+function atualizaSalvo(s) { if (s.regra !== 2) { s.merc.forEach(x => x.v = Math.round(valor(x.p) * (x.t === null ? .45 : 1.1) / 1000) * 1000); s.regra = 2; } return s; }
 const LIMITE = 28, MINIMO = 16;
 function compra(id) {
   const i = S.merc.findIndex(x => x.p.id === id), x = S.merc[i]; if (!x) return 'Esse jogador já saiu da lista.';
@@ -311,7 +319,7 @@ function criaClube(cl) {
   const f = TIMES.map(t => t.f), reg = u => Math.abs(UFS.indexOf(u) - UFS.indexOf(cl.uf));
   // o novo clube ocupa a vaga do time mais fraco da vizinhança
   const eu = [...DIV0.D].sort((a, b) => reg(TIMES[a].uf) - reg(TIMES[b].uf) || f[a] - f[b])[0];
-  S = { v: 1, sem: Math.floor(rnd() * 1e9), ano: 2027, eu, clube: { ...cl, ext: false }, f, div: { A:[...DIV0.A], B:[...DIV0.B], C:[...DIV0.C], D:[...DIV0.D] },
+  S = { v: 1, regra: 2, sem: Math.floor(rnd() * 1e9), ano: 2027, eu, clube: { ...cl, ext: false }, f, div: { A:[...DIV0.A], B:[...DIV0.B], C:[...DIV0.C], D:[...DIV0.D] },
     lib: LIB0.map(n => TIMES.findIndex(t => t.n === n)), jog: [], xi: [], forma: '4-4-2', ment: 0, cx: 500e3, ext: [], obra: { est:0, ct:0, base:0 }, foi: {}, prox: 1,
     av: [], res: [], hist: [], jogos: 0, merc: [], prop: null, vel: 1, som: true };
   f[eu] = 46;

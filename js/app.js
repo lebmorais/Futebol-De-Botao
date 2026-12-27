@@ -2,7 +2,7 @@
 {
 const $ = (q, e = document) => e.querySelector(q), app = $('#app'), folhaD = $('#folha'), CHAVE = 'brasileirao-botao-v1', RASC = CHAVE + '-rascunho';
 const din = v => { const a = Math.abs(v), s = v < 0 ? '-' : ''; return s + 'R$ ' + (a >= 1e6 ? (a / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: a >= 1e8 ? 0 : 1 }) + ' mi' : a >= 1e3 ? Math.round(a / 1e3) + ' mil' : Math.round(a)); };
-let aba = 'inicio', tab = { k: null, v: 'tab', g: null, r: null }, filtro = { pos: '', ord: 'f' }, mesa = null, tRec;
+let aba = 'inicio', tab = { k: null, v: 'tab', g: null, r: null }, filtro = { pos: '', ord: 'f', fase: '' }, mesa = null, tRec;
 const recado = t => { const e = $('#recado'); e.textContent = t; e.classList.add('on'); clearTimeout(tRec); tRec = setTimeout(() => e.classList.remove('on'), 2800); };
 
 /* ---------- salvar ---------- */
@@ -25,7 +25,7 @@ async function ligaNuvem() {
   } catch { nuvem.est = 'local'; }
 }
 function ofereceNuvem(g) {
-  const q = `${esc(g.clube.n)}, temporada ${+g.ano}`, usa = () => { S = g; cache = {}; nuvem.pronta = true; nuvem.est = 'ok'; try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch {} fechaFolha(); vai('inicio'); };
+  const q = `${esc(g.clube.n)}, temporada ${+g.ano}`, usa = () => { S = atualizaSalvo(g); cache = {}; nuvem.pronta = true; nuvem.est = 'ok'; try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch {} fechaFolha(); vai('inicio'); };
   if (!S) { nuvem.pronta = true; const e = $('#retoma'); if (e) { e.innerHTML = `<div class="retoma"><span>Jogo salvo: <b>${q}</b></span><button class="sec" id="usa">Continuar</button></div>`; $('#usa').onclick = usa; } return; }
   abreFolha(`<h2>Há um jogo mais recente na sua conta</h2><p>${q}. Qual você quer usar?</p><button class="cta" id="usa">Usar o da conta</button><button class="sec" id="fica">Ficar com o deste aparelho</button>`);
   $('#usa').onclick = usa; $('#fica').onclick = () => { nuvem.pronta = true; mandaNuvem(); fechaFolha(); };
@@ -73,6 +73,8 @@ function vai(a, fica) { mesa?.fecha(); mesa = null; const y = fica ? scrollY : 0
 const faixa = o => o >= 80 ? 'f4' : o >= 68 ? 'f3' : o >= 56 ? 'f2' : 'f1';
 const energia = p => `<div class="en" title="Energia ${Math.round(p.en)}%"><i class="${p.en < 50 ? 'c' : p.en < 72 ? 'b' : ''}" style="width:${p.en}%"></i></div>`;
 const estado = p => p.les ? `machucado, ${p.les} ${p.les > 1 ? 'jogos' : 'jogo'}` : p.sus ? 'suspenso' : '';
+const selo = p => { const f = fase(p); return `<span class="selo s-${f}">${{ prom: '⇈', evo: '↑', auge: '★', dec: '↓' }[f]} ${FASE_N[f]}</span>`; };
+const efeito = p => { const d = Math.round((pesoFase(p) - 1) * 100); return `<p class="lado" style="justify-content:flex-start"><span style="flex:none">${selo(p)}</span><span class="mut">${d ? `${d > 0 ? '+' : '−'}${Math.abs(d)}% no valor` : 'Sem efeito no valor'}</span></p>`; };
 const linhaJog = (p, pos, dir, sub, at) => `<button class="jg" ${at}><span class="fo ${faixa(ovr(p, pos || p.p))}">${ovr(p, pos || p.p)}<small>${p.p}</small></span><span><b>${esc(p.n)}</b><small>${sub}</small>${p.en !== undefined ? energia(p) : ''}</span><span class="dir">${dir}</span></button>`;
 const time = (id, tam = 22) => `${botao(T(id), tam, '')}<em>${esc(T(id).n)}</em>`;
 const zona = (k, i) => k === 'A' ? i < 6 ? 'z1' : i > 15 ? 'z3' : '' : k === 'B' ? i < 2 ? 'z4' : i < 6 ? 'z2' : i > 15 ? 'z3' : '' : k === 'C' ? i < 8 ? 'z2' : i > 19 ? 'z3' : '' : k === 'C2' ? i < 2 ? 'z4' : '' : k === 'D' ? i < 4 ? 'z2' : '' : i < 2 ? 'z1' : '';
@@ -126,8 +128,7 @@ function telaElenco() {
 const fichaHTML = p => `<div class="lado" style="justify-content:flex-start"><span class="fo ${faixa(ovr(p))}" style="flex:none;width:56px;height:56px;font-size:26px">${ovr(p)}</span><div><h2>${esc(p.n)}</h2><p class="mut">${POSN[p.p]}, ${p.id0} anos</p></div></div>
   <div>${ATR.map((n, i) => (i === 0) !== (p.p === 'GOL') && i === 0 ? '' : `<div class="atr"><span>${n}</span><div><i style="width:${p.a[i]}%"></i></div><span class="num">${p.a[i]}</span></div>`).join('')}</div>`;
 function folhaJog(p, vaga) {
-  const pot = p.id0 < 28 ? p.pot - ovr(p) > 9 ? 'Muito a evoluir' : p.pot - ovr(p) > 3 ? 'Pode evoluir' : 'No auge' : p.id0 > 31 ? 'Em declínio' : 'No auge';
-  abreFolha(`${fichaHTML(p)}<div class="fatos"><div><b>${din(valor(p))}</b><span>Valor</span></div><div><b>${din(salario(p))}</b><span>Salário por jogo</span></div><div><b>${Math.round(p.en)}%</b><span>Energia</span></div><div><b>${p.j}</b><span>Jogos</span></div><div><b>${p.g}</b><span>Gols</span></div><div><b>${pot}</b><span>Fase</span></div></div>${estado(p) ? `<p class="per"><b>Fora: ${estado(p)}</b></p>` : ''}
+  abreFolha(`${fichaHTML(p)}<div class="fatos"><div><b>${din(valor(p))}</b><span>Valor</span></div><div><b>${din(salario(p))}</b><span>Salário por jogo</span></div><div><b>${Math.round(p.en)}%</b><span>Energia</span></div><div><b>${p.j}</b><span>Jogos</span></div><div><b>${p.g}</b><span>Gols</span></div><div><b>${FASE_N[fase(p)]}</b><span>Fase</span></div></div>${estado(p) ? `<p class="per"><b>Fora: ${estado(p)}</b></p>` : ''}
   ${vaga !== undefined ? '<button class="cta" id="tr">Trocar titular</button>' : apto(p) ? '<button class="cta" id="tr">Colocar no time</button>' : ''}<button class="sec per" id="vd">Vender por ${din(precoVenda(p))}</button><button class="sec" data-x>Fechar</button>`);
   $('#tr')?.addEventListener('click', () => vaga !== undefined ? escolhe(`Quem entra no lugar de ${esc(p.n)}?`, S.jog.filter(q => apto(q) && !S.xi.includes(q.id)), FORMA[S.forma][vaga][0], q => { S.xi[vaga] = q.id; })
     : escolheVaga(p));
@@ -146,14 +147,14 @@ function escolheVaga(p) {
 
 /* ---------- mercado ---------- */
 function telaMercado() {
-  const l = S.merc.filter(x => !filtro.pos || x.p.p === filtro.pos).filter(x => !filtro.cabe || x.v <= S.cx).sort({ f: (a, b) => nota(b.p) - nota(a.p), v: (a, b) => a.v - b.v, i: (a, b) => a.p.id0 - b.p.id0 }[filtro.ord]);
+  const l = S.merc.filter(x => !filtro.pos || x.p.p === filtro.pos)  .filter(x => !filtro.fase || fase(x.p) === filtro.fase).filter(x => !filtro.cabe || x.v <= S.cx).sort({ f: (a, b) => nota(b.p) - nota(a.p), v: (a, b) => a.v - b.v, i: (a, b) => a.p.id0 - b.p.id0 }[filtro.ord]);
   const tit = pos => S.xi.map((id, i) => [S.jog.find(p => p.id === id), FORMA[S.forma][i][0]]).filter(x => x[1] === pos).map(x => ovr(x[0], pos)).sort((a, b) => a - b)[0];
   casca(`<section class="cx1 todo"><div class="cab"><h2>Mercado</h2><span class="mut">A lista muda a cada 3 jogos</span></div><div class="seg" id="fp">${['', ...POS].map(p => `<button data-p="${p}" aria-pressed="${filtro.pos === p}">${p || 'Todos'}</button>`).join('')}</div>
-  <div class="opc"><label class="campo"><span>Ordenar por</span><select id="ord">${[['f', 'Força'], ['v', 'Preço'], ['i', 'Idade']].map(([v, n]) => `<option value="${v}" ${filtro.ord === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="campo"><span>Mostrar</span><select id="cab"><option value="">Todos</option><option value="1" ${filtro.cabe ? 'selected' : ''}>Só os que posso pagar</option></select></label></div>
-  <div class="lista">${l.map(x => { const t = tit(x.p.p), d = t === undefined ? null : ovr(x.p) - t; return linhaJog(x.p, null, `<span class="${x.v > S.cx ? 'per' : ''}">${din(x.v)}</span>${d > 0 ? `<br><span style="color:var(--vd)">+${d} no time</span>` : ''}`, `${x.p.id0} anos, ${x.t === null ? 'sem clube' : esc(T(x.t).n)}`, `data-m="${x.p.id}"`); }).join('') || '<p>Nenhum jogador com esse filtro.</p>'}</div></section>`);
-  $('#fp').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { filtro.pos = b.dataset.p; vai('mercado', true); } }; $('#ord').onchange = e => { filtro.ord = e.target.value; vai('mercado', true); }; $('#cab').onchange = e => { filtro.cabe = e.target.value; vai('mercado', true); };
+  <div class="opc tres"><label class="campo"><span>Ordem</span><select id="ord">${[['f', 'Força'], ['v', 'Preço'], ['i', 'Idade']].map(([v, n]) => `<option value="${v}" ${filtro.ord === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="campo"><span>Fase</span><select id="fas"><option value="">Todas</option>${Object.entries(FASE_N).map(([v, n]) => `<option value="${v}" ${filtro.fase === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="campo"><span>Preço</span><select id="cab"><option value="">Todos</option><option value="1" ${filtro.cabe ? 'selected' : ''}>Posso pagar</option></select></label></div>
+  <div class="lista">${l.map(x => { const t = tit(x.p.p), d = t === undefined ? null : ovr(x.p) - t; return linhaJog(x.p, null, `<span class="${x.v > S.cx ? 'per' : ''}">${din(x.v)}</span>${d > 0 ? `<br><span style="color:var(--vd)">+${d} no time</span>` : ''}`, `${x.p.id0} anos, ${x.t === null ? 'sem clube' : esc(T(x.t).n)} ${selo(x.p)}`, `data-m="${x.p.id}"`); }).join('') || '<p>Nenhum jogador com esse filtro.</p>'}</div></section>`);
+  $('#fp').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { filtro.pos = b.dataset.p; vai('mercado', true); } }; $('#ord').onchange = e => { filtro.ord = e.target.value; vai('mercado', true); }; $('#fas').onchange = e => { filtro.fase = e.target.value; vai('mercado', true); }; $('#cab').onchange = e => { filtro.cabe = e.target.value; vai('mercado', true); };
   $('.lista').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; const x = S.merc.find(m => m.p.id === b.dataset.m), t = tit(x.p.p), semCaixa = x.v > S.cx;
-    abreFolha(`${fichaHTML(x.p)}<div class="fatos"><div><b>${din(x.v)}</b><span>Preço</span></div><div><b>${din(salario(x.p))}</b><span>Salário por jogo</span></div><div><b>${t ?? 'sem vaga'}</b><span>${t === undefined ? 'Nessa formação' : 'Seu pior titular'}</span></div></div>${semCaixa ? `<p class="per"><b>Faltam ${din(x.v - S.cx)} no caixa.</b></p>` : ''}<button class="cta" id="cp" ${semCaixa ? 'disabled' : ''}>Contratar</button><button class="sec" data-x>Fechar</button>`);
+    abreFolha(`${fichaHTML(x.p)}${efeito(x.p)}<div class="fatos"><div><b>${din(x.v)}</b><span>Preço</span></div><div><b>${din(salario(x.p))}</b><span>Salário por jogo</span></div><div><b>${t ?? 'sem vaga'}</b><span>${t === undefined ? 'Nessa formação' : 'Seu pior titular'}</span></div></div>${semCaixa ? `<p class="per"><b>Faltam ${din(x.v - S.cx)} no caixa.</b></p>` : ''}<button class="cta" id="cp" ${semCaixa ? 'disabled' : ''}>Contratar</button><button class="sec" data-x>Fechar</button>`);
     $('#cp').onclick = () => { const e = compra(x.p.id); fechaFolha(); recado(e || `${x.p.n} é do ${S.clube.n}.`); salva(); vai('mercado', true); }; };
 }
 
@@ -244,6 +245,6 @@ function telaFinal() {
 }
 
 /* ---------- partida inicial ---------- */
-const g0 = leLocal(); if (g0?.v === 1) { S = g0; cache = {}; vai('inicio'); } else telaFunda();
+const g0 = leLocal(); if (g0?.v === 1) { S = atualizaSalvo(g0); cache = {}; vai('inicio'); } else telaFunda();
 ligaNuvem();
 }
