@@ -1,0 +1,8 @@
+// node testes/penaltis.js [pasta] : leva o clube a um mata-mata empatado, em tema escuro, e assiste aos pênaltis
+const { chromium } = require('playwright'), path = require('path'), out = process.argv[2] || '.';
+(async () => { const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' })).newPage(), er = []; p.on('pageerror', e => er.push(e.message));
+  await p.goto('file://' + path.join(__dirname, '../index.html')); await p.fill('#fn', 'Teste'); await p.click('.funda .cta');
+  await p.evaluate(() => { S.jog.forEach(x => x.a = x.a.map(() => 85)); let j; while ((j = ateMeuJogo()) && !ehVolta(j.k, j.r)) { const P = abrePartida(j); P.ateOFim(); encerraPartida(j, P); } const v = S.c[j.k].r[j.r - 1][j.i]; v[2] = v[3] = 1;
+    const o = Partida.prototype.apita; Partida.prototype.apita = function () { this.gol = [0, 0]; this.ev = this.ev.filter(e => e.t !== 'gol'); return o.call(this); }; Partida.prototype.chute = function (l) { this.passaBola(1 - l, 0, .5, l ? .05 : .95); return { t: 'defesa', l, i: 9, txt: 'x' }; }; S.vel = 4; });
+  await p.click('[data-aba=tabelas]'); await p.screenshot({ path: out + '/n1.png' }); await p.click('[data-v=jogos]'); await p.screenshot({ path: out + '/n2.png' }); await p.click('[data-aba=inicio]'); await p.click('#joga');
+  await p.waitForSelector('.pens .s, .pens .n', { timeout: 90000 }); await p.waitForTimeout(4000); await p.screenshot({ path: out + '/n3.png' }); await p.waitForSelector('#cont', { timeout: 60000 }); await p.screenshot({ path: out + '/n4.png' }); console.log(await p.textContent('.fimj h2'), await p.textContent('.grande'), er); await b.close(); })();
