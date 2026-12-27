@@ -73,8 +73,9 @@ function casca(h, duas) {
 function vai(a, fica) { mesa?.fecha(); mesa = null; const y = fica ? scrollY : 0; aba = a; ({ inicio: telaInicio, elenco: telaElenco, mercado: telaMercado, tabelas: telaTabelas, clube: telaClube, config: telaConfig })[a](); scrollTo(0, y); }
 
 // Baixa de novo os arquivos do jogo (o navegador pode ter guardado uma versão antiga) e recarrega na mesma aba.
-async function atualizaPagina() {
-  const b = $('#atu'); b.disabled = true; b.classList.add('gira'); try { sessionStorage.setItem(CHAVE + '-aba', aba); } catch {}
+const VERSAO = 4; // aumentar a cada mudança no jogo
+async function atualizaPagina(e) {
+  const b = e.currentTarget; b.disabled = true; b.classList.add('gira'); try { sessionStorage.setItem(CHAVE + '-aba', aba); } catch {}
   const arq = [...document.querySelectorAll('link[rel=stylesheet],script[src]')].map(e => e.href || e.src).filter(u => u.startsWith(location.origin) && location.protocol !== 'file:');
   await Promise.race([Promise.allSettled(arq.map(u => fetch(u, { cache: 'reload' }))), new Promise(r => setTimeout(r, 4000))]);
   for (let i = 0; nuvem.grava && i < 20; i++) await new Promise(r => setTimeout(r, 100)); // espera a cópia na conta terminar
@@ -249,27 +250,29 @@ function telaClube() {
 }
 
 /* ---------- configurações e save em texto ---------- */
-// O save vira "BDB2:" + base32 do JSON compactado + ";". Base32 não distingue maiúsculas de minúsculas, que alguns apps trocam no caminho.
+// O save vira "BDB2" + base32 do JSON compactado + ";". Base32 não distingue maiúsculas de minúsculas, que alguns apps trocam no caminho.
+// Sem dois-pontos no começo: o iOS trata "BDB2:" como link e passa para minúsculas ao colar. Os textos antigos, com dois-pontos, continuam abrindo.
 // O ponto e vírgula e a soma do gzip acusam texto cortado. BDB3 é o mesmo sem compactar; BDB1 e BDB0 são os antigos, em base64.
 const A32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const b32 = u => { let t = '', n = 0, k = 0; for (const x of u) { n = (n << 8 | x) & 4095; k += 8; while (k >= 5) t += A32[n >> (k -= 5) & 31]; } return k ? t + A32[n << (5 - k) & 31] : t; };
 const de32 = t => { const u = []; let n = 0, k = 0; for (const c of t.toUpperCase()) { const v = A32.indexOf(c); if (v < 0) throw 0; n = (n << 5 | v) & 4095; k += 5; if (k >= 8) u.push(n >> (k -= 8) & 255); } return Uint8Array.from(u); };
 const passa = (u, f) => new Response(new Blob([u]).stream().pipeThrough(f)).arrayBuffer().then(x => new Uint8Array(x));
 async function saveEmTexto(s) {
-  const u = new TextEncoder().encode(JSON.stringify(s)); if (!window.CompressionStream) return `BDB3:${b32(u)};`;
-  return `BDB2:${b32(await passa(u, new CompressionStream('gzip')))};`;
+  const u = new TextEncoder().encode(JSON.stringify(s)); if (!window.CompressionStream) return `BDB3${b32(u)};`;
+  return `BDB2${b32(await passa(u, new CompressionStream('gzip')))};`;
 }
 // O texto pode ter vindo de outra pessoa: nada que vire marcação entra no jogo.
 const limpa = x => typeof x === 'string' ? x.replace(/[<>"`]/g, '') : Array.isArray(x) ? x.map(limpa) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [limpa(k), limpa(v)])) : x;
 async function textoEmSave(t) {
   t = t.replace(/[\s\u200b-\u200d\u2060\ufeff]/g, ''); if (!t) throw Error('Cole o texto do save primeiro.');
-  const m = t.match(/BDB([0-3]):([A-Z0-9+/=]+)(;?)/i); if (!m) throw Error('Esse texto não é um save do jogo.');
+  const m = t.match(/BDB(\d):?([A-Z0-9+/=]+)(;?)/i); if (!m) throw Error('Esse texto não é um save do jogo.');
+  if (m[1] > 3) throw Error('Esse save é de uma versão mais nova do jogo. Toque em Atualizar o jogo e cole de novo.');
   if (!m[3]) throw Error('O texto veio incompleto. Copie de novo no outro aparelho e cole inteiro.');
   const zip = m[1] === '1' || m[1] === '2', velho = m[1] < 2;
   if (velho && (m[2] === m[2].toLowerCase() || m[2] === m[2].toUpperCase())) throw Error('As maiúsculas e minúsculas do texto se perderam no caminho. Atualize a página no outro aparelho e copie de novo.');
   if (zip && !window.DecompressionStream) throw Error('Este navegador é antigo demais para abrir o save. Atualize-o e tente de novo.');
   let g; try { let u = velho ? Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)) : de32(m[2]); if (zip) u = await passa(u, new DecompressionStream('gzip')); g = limpa(JSON.parse(new TextDecoder().decode(u))); } catch { throw Error('O texto está danificado. Copie de novo no outro aparelho.'); }
-  if (g?.regra > REGRA) throw Error('Esse save é de uma versão mais nova do jogo. Atualize a página e tente de novo.');
+  if (g?.regra > REGRA) throw Error('Esse save é de uma versão mais nova do jogo. Toque em Atualizar o jogo e cole de novo.');
   const era = S;
   try { // converte e exercita o save antes de aceitar
     const c = g.clube; if (g.v !== 1 || !c.n || !c.s || ![c.c1, c.c2].every(x => /^#[0-9a-f]{6}$/i.test(x)) || !NOMEUF[c.uf] || !TIMES[g.eu] || !(g.ano > 2000) || !Number.isFinite(g.cx)) throw 0;
@@ -278,8 +281,9 @@ async function textoEmSave(t) {
   return g;
 }
 const resumo = g => `${esc(g.clube.n)} (${NOMEC[DIVS.find(k => g.div[k].includes(g.eu))]}, ${+g.ano})`;
-const colaHTML = `<label class="campo"><span>Texto do save</span><textarea id="tx" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole aqui o texto copiado no outro aparelho"></textarea></label><p class="per" id="tm" role="alert"></p><button class="cta" id="tc">Carregar save</button>`;
+const colaHTML = `<label class="campo"><span>Texto do save</span><textarea id="tx" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole aqui o texto copiado no outro aparelho"></textarea></label><p class="per" id="tm" role="alert"></p><button class="cta" id="tc">Carregar save</button><button type="button" class="sec" id="ta">Atualizar o jogo</button><p class="mut">Versão ${VERSAO}. Os dois aparelhos precisam estar na mesma versão.</p>`;
 function ligaCola() {
+  $('#ta').onclick = atualizaPagina;
   $('#tc').onclick = async () => {
     const m = $('#tm'), b = $('#tc'); m.textContent = ''; b.disabled = true; let g; try { g = await textoEmSave($('#tx').value); } catch (e) { m.textContent = e.message; return; } finally { b.disabled = false; }
     const atual = S || leLocal() || nuvem.outro, usa = () => { S = g; cache = {}; tab = { k: null, v: 'tab', g: null, r: null }; try { localStorage.removeItem(RASC); } catch {} fechaFolha(); salva(); vai('inicio'); recado(`${S.clube.n} carregado.`); };
