@@ -2,6 +2,7 @@
 // x vai de 0 a 1 na largura; y de 0 a 1 no comprimento. O mandante (lado 0) ataca para y = 1.
 const LOG = v => 1 / (1 + Math.exp(-v));
 const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, (ay - by) * 1.5);
+const CANSADO = 80; // abaixo disso a energia começa a pesar nos atributos
 class Partida {
   constructor(a, b, o = {}) {
     this.T = [a, b]; this.o = o; this.min = 0; this.tempo = 1; this.gol = [0, 0]; this.ev = [];
@@ -109,6 +110,16 @@ class Partida {
     return r;
   }
   melhorTroca(l, i) { const pos = this.T[l].xi[i].s[0]; let m = -1, v = 0; this.T[l].banco.forEach((p, k) => { if ((pos === 'GOL') !== (p.p === 'GOL')) return; const n = nota(p, pos); if (n > v) v = n, m = k; }); return m; }
+  // troca rápida: do mais cansado ao menos, o melhor reserva descansado para cada posição, dentro das trocas que restam
+  cansados(l) {
+    const usado = new Set(), o = [];
+    for (const i of this.vivos(l).filter(i => this.T[l].xi[i].p.en < CANSADO).sort((a, b) => this.T[l].xi[a].p.en - this.T[l].xi[b].p.en)) {
+      if (o.length >= 5 - this.subs[l]) break;
+      const { p, s } = this.T[l].xi[i], e = this.T[l].banco.filter(q => !usado.has(q) && (q.p === 'GOL') === (s[0] === 'GOL') && q.en >= p.en + 10).sort((a, b) => nota(b, s[0]) - nota(a, s[0]))[0];
+      if (e) usado.add(e), o.push({ i, pos: s[0], sai: p, entra: e });
+    }
+    return o;
+  }
   troca(l, i, k) { const x = this.T[l].xi[i], e = this.T[l].banco[k]; if (this.subs[l] >= 5 || x.fora || !e) return false; this.subs[l]++; this.ev.push({ t: 'sub', l, m: this.rel(), p: e, sai: x.p }); x.p = e; this.T[l].banco.splice(k, 1); this.jogou[l].push(e.id); return true; }
   trocaIA() { if (this.min < 60) return; for (const l of [0, 1]) if (!this.T[l].eu && this.subs[l] < 3 && this.min > 62 + this.subs[l] * 8) { const c = this.vivos(l).filter(i => i).sort((a, b) => this.T[l].xi[a].p.en - this.T[l].xi[b].p.en)[0], k = this.melhorTroca(l, c); if (k >= 0) this.troca(l, c, k); else this.subs[l] = 3; }
     const l = this.T.findIndex(t => !t.eu); if (l >= 0) { const s = this.gol[l] - this.gol[1 - l]; this.T[l].ment = this.min > 70 ? (s < 0 ? 1 : s > 0 ? -1 : 0) : 0; } }

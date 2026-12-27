@@ -250,14 +250,16 @@ function telaPartida(j) {
   const P = abrePartida(j), eu = j.m[0] === S.eu ? 0 : 1, V = [1, 2, 4]; let fechado = false; Som.on = S.som;
   app.innerHTML = `<div class="arena"><div class="placar"><div><span>${esc(T(j.m[0]).n)}</span>${botao(T(j.m[0]), 36)}</div><strong><span id="pl">0 - 0</span><small id="rl">0'</small></strong><div>${botao(T(j.m[1]), 36)}<span>${esc(T(j.m[1]).n)}</span></div></div>
   <div class="palco"><canvas id="cv" role="img" aria-label="Mesa de botão com a partida em andamento"></canvas><div class="grito" id="gr"></div></div><div class="lance" id="la" aria-live="polite">Seu time ataca para cima</div>
-  <div class="ctl"><button id="bp">Pausar</button><button id="bv"></button><button id="bt">Time</button><button id="bs"></button><button id="bf">Ir ao fim</button></div></div>`;
+  <div class="ctl"><button id="bp">Pausar</button><button id="bv"></button><button id="bt">Time</button><button id="bc">Trocar<i id="nc"></i></button><button id="bs"></button><button id="bf">Ir ao fim</button></div></div>`;
   const pl = $('#pl'), rl = $('#rl'), la = $('#la'), gr = $('#gr'), bp = $('#bp'), bv = $('#bv'), bs = $('#bs');
   const poeV = () => { mesa.vel = S.vel; bv.textContent = 'Veloc. ' + S.vel + 'x'; }, poeS = () => { Som.on = S.som; bs.textContent = S.som ? 'Som ligado' : 'Som mudo'; };
+  const cansou = () => { const n = P.fim || P.pen ? 0 : P.cansados(eu).length, b = $('#bc'); if (b) { b.disabled = !n; $('#nc').textContent = n || ''; b.setAttribute('aria-label', n ? `Trocar ${n} ${n > 1 ? 'cansados' : 'cansado'}` : 'Ninguém cansado para trocar'); } };
   const placar = () => { pl.textContent = P.gol.join(' - '); rl.textContent = P.pen ? 'pênaltis' : P.rel() + "'"; };
   const pens = () => `<div>${[0, 1].map(l => `<div class="pens" aria-label="${esc(T(j.m[l]).n)}">${Array.from({ length: Math.max(5, P.pen.n[0], P.pen.n[1]) }, (_, i) => `<i class="${P.pen.log[l][i] === undefined ? '' : P.pen.log[l][i] ? 's' : 'n'}"></i>`).join('')}</div>`).join('<div style="height:5px"></div>')}</div>`;
   const pausa = v => { mesa.pausa = v; bp.textContent = v ? 'Continuar' : 'Pausar'; bp.classList.toggle('on', v); };
   const fim = () => { if (fechado) return; fechado = true; fechaFolha(); mesa.fecha(); Som.apito(3); const r = encerraPartida(j, P); salva(); telaPos(j, P, r); };
   mesa = new Mesa($('#cv'), P, (d, f) => {
+    cansou();
     if (d.t === 'acabou') return setTimeout(fim, 700);
     if (!f) { if (d.t !== 'gol') gr.classList.remove('on'); if (d.t === 'saida') Som.apito(); if (d.para && d.txt) la.textContent = d.txt; if (d.t !== 'gol' && !P.pen) placar(); return; }
     if (P.pen) { la.innerHTML = pens() + (d.txt ? `<span>${esc(d.txt)}</span>` : ''); rl.textContent = 'pênaltis'; if (d.t === 'pkgol') Som.gol(); return; }
@@ -265,17 +267,25 @@ function telaPartida(j) {
     if (d.t === 'gol') { placar(); Som.gol(); gr.innerHTML = `<b>Gol!</b><span>${esc(d.ev.p.n)}, ${esc(T(j.m[d.l]).n)}</span>`; gr.classList.add('on'); }
     if (d.t === 'intervalo') { Som.apito(2); placar(); }
   });
-  poeV(); poeS(); document.fonts?.ready.then(() => { if (mesa) mesa.sujo = true; });
+  poeV(); poeS(); cansou(); document.fonts?.ready.then(() => { if (mesa) mesa.sujo = true; });
   bp.onclick = () => pausa(!mesa.pausa); bv.onclick = () => { S.vel = V[(V.indexOf(S.vel) + 1) % 3]; poeV(); }; bs.onclick = () => { S.som = !S.som; poeS(); };
   $('#bf').onclick = () => { pausa(true); mesa.fecha(); P.ateOFim(); placar(); fim(); };
   $('#bt').onclick = () => { if (P.fim || P.pen) return recado('Não dá para mexer agora.'); pausa(true); painel(); };
+  $('#bc').onclick = () => {
+    const l = P.cansados(eu), antes = mesa.pausa; if (!l.length) return; pausa(true);
+    abreFolha(`<h2>Trocar cansados</h2><p class="mut">Desmarque quem deve continuar. Restam ${5 - P.subs[eu]} trocas.</p><div class="lista">${l.map((x, n) => `<label class="par"><input type="checkbox" data-n="${n}" checked><span><small>Sai</small><b>${esc(x.sai.n)}</b><small>${x.pos}, força ${ovr(x.sai, x.pos)}, energia ${Math.round(x.sai.en)}%</small></span><span><small>Entra</small><b>${esc(x.entra.n)}</b><small>${x.entra.p}, força ${ovr(x.entra, x.pos)}, energia ${Math.round(x.entra.en)}%</small></span></label>`).join('')}</div><button class="cta" id="ft">Fazer trocas</button><button class="sec" data-x>Voltar ao jogo</button>`);
+    folhaD.onclose = () => { folhaD.onclose = null; if (!fechado) pausa(antes); };
+    const marcados = () => [...folhaD.querySelectorAll('[data-n]:checked')].map(c => l[+c.dataset.n]);
+    folhaD.querySelectorAll('[data-n]').forEach(c => c.onchange = () => { $('#ft').disabled = !marcados().length; });
+    $('#ft').onclick = () => { const q = marcados().filter(x => P.troca(eu, x.i, P.T[eu].banco.indexOf(x.entra))); fechaFolha(); mesa.sujo = true; cansou(); recado(q.length === 1 ? `Entrou ${q[0].entra.n}.` : `${q.length} trocas feitas.`); };
+  };
   const painel = () => { const t = P.T[eu]; abreFolha(`<h2>${esc(S.clube.n)}</h2><fieldset><legend>Postura</legend><div class="seg" style="margin:0;padding:0">${[[-1, 'Defensiva'], [0, 'Equilibrada'], [1, 'Ofensiva']].map(([v, n]) => `<button class="sec" data-me="${v}" aria-pressed="${t.ment === v}" style="${t.ment === v ? 'background:var(--am);color:#1d1600' : 'background:var(--pl2);color:var(--ink)'}">${n}</button>`).join('')}</div></fieldset>
     <div class="cab"><h3>Quem sai?</h3><span class="mut">${5 - P.subs[eu]} trocas restantes</span></div><div class="lista">${t.xi.map((x, i) => x.fora ? '' : linhaJog(x.p, x.s[0], Math.round(x.p.en) + '%', POSN[x.s[0]], `data-s="${i}" ${P.subs[eu] >= 5 ? 'disabled' : ''}`)).join('')}</div><button class="cta" data-x>Voltar ao jogo</button>`);
     folhaD.onclose = () => { folhaD.onclose = null; if (!fechado) pausa(false); };
     folhaD.querySelectorAll('[data-me]').forEach(b => b.onclick = () => { t.ment = +b.dataset.me; painel(); });
     folhaD.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const i = +b.dataset.s, pos = t.xi[i].s[0], l = t.banco.map((p, n) => [p, n]).filter(([p]) => (p.p === 'GOL') === (pos === 'GOL')).sort((a, b) => nota(b[0], pos) - nota(a[0], pos));
       abreFolha(`<h2>Sai ${esc(t.xi[i].p.n)}. Quem entra?</h2><div class="lista">${l.map(([p, n]) => linhaJog(p, pos, Math.round(p.en) + '%', POSN[p.p], `data-e="${n}"`)).join('') || '<p>Ninguém no banco para essa posição.</p>'}</div><button class="sec" id="vp">Voltar</button>`);
-      $('#vp').onclick = painel; folhaD.querySelectorAll('[data-e]').forEach(z => z.onclick = () => { P.troca(eu, i, +z.dataset.e); mesa.sujo = true; painel(); }); }); };
+      $('#vp').onclick = painel; folhaD.querySelectorAll('[data-e]').forEach(z => z.onclick = () => { P.troca(eu, i, +z.dataset.e); cansou(); mesa.sujo = true; painel(); }); }); };
 }
 
 /* ---------- depois do jogo ---------- */
