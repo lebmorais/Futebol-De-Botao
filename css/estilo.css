@@ -77,9 +77,10 @@ tr.eu td{background:light-dark(#fff3bf,#4a3f0e)}
 .passa{display:flex;align-items:center;justify-content:space-between;gap:8px}.passa button{width:44px;height:44px;border-radius:12px;background:var(--pl2);font-size:22px;font-weight:700}.passa button:disabled{opacity:.35}
 
 /* elenco */
-.campinho{position:relative;aspect-ratio:1/1.12;border:3px solid #f5f7f2;border-radius:6px;background:repeating-linear-gradient(0deg,#0f8850 0 8.33%,#0c7a45 8.33% 16.66%);color:#fff}
-.campinho:before{content:"";position:absolute;left:0;right:0;top:38%;border-top:3px solid #f5f7f2}.campinho:after{content:"";position:absolute;left:22%;right:22%;bottom:0;height:17%;border:3px solid #f5f7f2;border-bottom:0}
-.campinho button{position:absolute;z-index:1;transform:translate(-50%,-50%);width:20%;display:grid;justify-items:center;font:700 14px/1.1 var(--cond);color:#fff}.campinho .bt{width:clamp(42px,12vw,54px);height:auto}.campinho span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#042416d9;border-radius:6px;padding:1px 5px;margin-top:-3px;z-index:1}
+.campinho{position:relative;isolation:isolate;aspect-ratio:1/1.34;border:3px solid #f5f7f2;border-radius:6px;background:repeating-linear-gradient(0deg,#0f8850 0 8.33%,#0c7a45 8.33% 16.66%);color:#fff}
+.campinho:before{content:"";position:absolute;left:0;right:0;top:38%;border-top:3px solid #f5f7f2}.campinho:after{content:"";position:absolute;left:22%;right:22%;bottom:0;height:15%;border:3px solid #f5f7f2;border-bottom:0}
+/* sem transform nem z-index no botão: assim os ícones de fase ficam acima dos nomes vizinhos */
+.campinho button{position:absolute;margin:-34px 0 0 -10%;width:20%;display:grid;justify-items:center;font:700 14px/1.1 var(--cond);color:#fff}.campinho .bt{z-index:1;width:clamp(42px,12vw,54px);height:auto}.campinho span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#042416d9;border-radius:6px;padding:1px 5px;margin-top:-3px;z-index:2}
 .jg{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:9px 0;border-top:1px solid var(--lin);min-height:58px}.lista>.jg:first-child{border:0}
 .jg b{display:block;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jg small{color:var(--mut);font-size:14px;display:block}.jg .dir{text-align:right;font-family:var(--cond);font-weight:700;white-space:nowrap}
 .fo{width:44px;height:42px;border-radius:10px;display:grid;place-items:center;align-content:center;font:800 19px/1 var(--cond);background:var(--pl2);font-variant-numeric:tabular-nums}.fo small{font-size:13px;font-weight:700;color:inherit}
@@ -88,6 +89,8 @@ tr.eu td{background:light-dark(#fff3bf,#4a3f0e)}
 .opc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
 .selo{display:block;width:max-content;font-size:14px;font-weight:700}.s-prom,.s-evo{color:var(--vd)}.s-auge{color:light-dark(#7a5a00,#ffcf1a)}.s-dec{color:var(--vm)}
+.icf,.leg .icf{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:800 14px/1 var(--cond);border:1.5px solid #fff}.i-prom{background:#0b7a3e;color:#fff}.i-evo{background:#bfe3cd;color:#07331b}.i-auge{background:#ffcf1a;color:#1d1600}.i-dec{background:#c81e2c;color:#fff}
+.campinho .icf{position:absolute;z-index:3;top:-5px;left:calc(50% + clamp(8px,2.6vw,12px))}
 .opc.tres{grid-template-columns:repeat(3,1fr);gap:8px}.tres select{padding:0 6px}
 
 /* folha */

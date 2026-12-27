@@ -73,7 +73,8 @@ function vai(a, fica) { mesa?.fecha(); mesa = null; const y = fica ? scrollY : 0
 const faixa = o => o >= 80 ? 'f4' : o >= 68 ? 'f3' : o >= 56 ? 'f2' : 'f1';
 const energia = p => `<div class="en" title="Energia ${Math.round(p.en)}%"><i class="${p.en < 50 ? 'c' : p.en < 72 ? 'b' : ''}" style="width:${p.en}%"></i></div>`;
 const estado = p => p.les ? `machucado, ${p.les} ${p.les > 1 ? 'jogos' : 'jogo'}` : p.sus ? 'suspenso' : '';
-const selo = p => { const f = fase(p); return `<span class="selo s-${f}">${{ prom: '⇈', evo: '↑', auge: '★', dec: '↓' }[f]} ${FASE_N[f]}</span>`; };
+const ICF = { prom: '⇈', evo: '↑', auge: '★', dec: '↓' };
+const selo = p => { const f = fase(p); return `<span class="selo s-${f}">${ICF[f]} ${FASE_N[f]}</span>`; };
 const efeito = p => { const d = Math.round((pesoFase(p) - 1) * 100); return `<p class="lado" style="justify-content:flex-start"><span style="flex:none">${selo(p)}</span><span class="mut">${d ? `${d > 0 ? '+' : '−'}${Math.abs(d)}% no valor` : 'Sem efeito no valor'}</span></p>`; };
 const linhaJog = (p, pos, dir, sub, at) => `<button class="jg" ${at}><span class="fo ${faixa(ovr(p, pos || p.p))}">${ovr(p, pos || p.p)}<small>${p.p}</small></span><span><b>${esc(p.n)}</b><small>${sub}</small>${p.en !== undefined ? energia(p) : ''}</span><span class="dir">${dir}</span></button>`;
 const time = (id, tam = 22) => `${botao(T(id), tam, '')}<em>${esc(T(id).n)}</em>`;
@@ -118,9 +119,10 @@ function telaElenco() {
   completaXI(); const F = FORMA[S.forma], pj = id => S.jog.find(p => p.id === id), fora = S.jog.filter(p => !S.xi.includes(p.id)).sort((a, b) => POS.indexOf(a.p) - POS.indexOf(b.p) || nota(b) - nota(a));
   casca(`<section class="cx1"><div class="cab"><h3>Titulares</h3><span class="num">Força ${Math.round(forcaMeu())}</span></div>
   <div class="opc"><label class="campo"><span>Formação</span><select id="for">${Object.keys(FORMA).map(f => `<option ${f === S.forma ? 'selected' : ''}>${f}</option>`).join('')}</select></label><label class="campo"><span>Postura</span><select id="men">${[[-1, 'Defensiva'], [0, 'Equilibrada'], [1, 'Ofensiva']].map(([v, n]) => `<option value="${v}" ${v === S.ment ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
-  <div class="campinho">${F.map(([pos, x, y], i) => { const p = pj(S.xi[i]); return `<button data-i="${i}" style="left:${10 + x * 80}%;top:${92 - y * 98}%" aria-label="${esc(p.n)}, ${POSN[pos]}, força ${ovr(p, pos)}">${botao(S.clube, 50, ovr(p, pos))}<span>${esc(p.n.split(' ').pop())}</span></button>`; }).join('')}</div>
+  <div class="campinho">${F.map(([pos, x, y], i) => { const p = pj(S.xi[i]); return `<button data-i="${i}" style="left:${7 + x * 86}%;top:${94 - y * 100}%" aria-label="${esc(p.n)}, ${POSN[pos]}, força ${ovr(p, pos)}, ${FASE_N[fase(p)].toLowerCase()}">${botao(S.clube, 50, ovr(p, pos))}<i class="icf i-${fase(p)}">${ICF[fase(p)]}</i><span>${esc(p.n.split(' ').pop())}</span></button>`; }).join('')}</div>
+  <div class="leg">${Object.entries(FASE_N).map(([f, n]) => `<span><i class="icf i-${f}">${ICF[f]}</i>${n}</span>`).join('')}</div>
   <button class="sec" id="auto">Escalar os melhores</button></section>
-  <section class="cx1"><div class="cab"><h3>Reservas</h3><span class="mut">${S.jog.length} de ${LIMITE} no elenco</span></div><div class="lista">${fora.map(p => linhaJog(p, null, din(valor(p)), `${POSN[p.p]}, ${p.id0} anos${estado(p) ? ' <b class="per" style="display:inline">' + estado(p) + '</b>' : ''}`, `data-p="${p.id}"`)).join('')}</div></section>`, true);
+  <section class="cx1"><div class="cab"><h3>Reservas</h3><span class="mut">${S.jog.length} de ${LIMITE} no elenco</span></div><div class="lista">${fora.map(p => linhaJog(p, null, din(valor(p)), `${POSN[p.p]}, ${p.id0} anos${estado(p) ? ' <b class="per" style="display:inline">' + estado(p) + '</b>' : ''} ${selo(p)}`, `data-p="${p.id}"`)).join('')}</div></section>`, true);
   $('#for').onchange = e => { S.forma = e.target.value; autoXI(); salva(); vai('elenco', true); }; $('#men').onchange = e => { S.ment = +e.target.value; salva(); };
   $('#auto').onclick = () => { autoXI(); salva(); vai('elenco', true); recado('Time escalado.'); };
   $('main').onclick = e => { const b = e.target.closest('[data-i]'), c = e.target.closest('[data-p]'); if (b) folhaJog(pj(S.xi[+b.dataset.i]), +b.dataset.i); if (c) folhaJog(pj(c.dataset.p)); };

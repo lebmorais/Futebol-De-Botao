@@ -21,6 +21,7 @@ node testes/calibra.js 200 0 0   # equilíbrio das partidas
 node testes/calibra.js 1 1 8     # uma carreira de 8 temporadas
 node testes/telas.js /tmp        # percorre as telas (requer Playwright)
 node testes/penaltis.js /tmp     # disputa de pênaltis (requer Playwright)
+node testes/fases.js /tmp       # ícones de fase visíveis em todas as formações (requer Playwright)
 ```
 
 Os clubes e divisões são os de 2027. As forças são estimativas feitas a partir dos resultados de 2026, e os jogadores são fictícios.
