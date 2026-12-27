@@ -134,10 +134,11 @@ function telaElenco() {
   <div class="opc"><label class="campo"><span>Formação</span><select id="for">${Object.keys(FORMA).map(f => `<option ${f === S.forma ? 'selected' : ''}>${f}</option>`).join('')}</select></label><label class="campo"><span>Postura</span><select id="men">${[[-1, 'Defensiva'], [0, 'Equilibrada'], [1, 'Ofensiva']].map(([v, n]) => `<option value="${v}" ${v === S.ment ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
   <div class="campinho">${F.map(([pos, x, y], i) => { const p = pj(S.xi[i]); return `<button data-i="${i}" style="left:${7 + x * 86}%;top:${94 - y * 100}%" aria-label="${esc(p.n)}, ${POSN[pos]}, força ${ovr(p, pos)}, ${FASE_N[fase(p)].toLowerCase()}">${botao(S.clube, 50, ovr(p, pos))}<i class="icf i-${fase(p)}">${ICF[fase(p)]}</i><span>${esc(p.n.split(' ').pop())}</span></button>`; }).join('')}</div>
   <div class="leg">${Object.entries(FASE_N).map(([f, n]) => `<span><i class="icf i-${f}">${ICF[f]}</i>${n}</span>`).join('')}</div>
-  <button class="sec" id="auto">Escalar os melhores</button></section>
+  <div class="lado"><button class="sec" id="auto">Escalar os melhores</button><button class="sec" id="resv">Escalar os reservas</button></div></section>
   <section class="cx1"><div class="cab"><h3>Reservas</h3><span class="mut">${S.jog.length} de ${LIMITE} no elenco</span></div><div class="lista">${fora.map(p => linhaJog(p, null, din(valor(p)), `${POSN[p.p]}, ${p.id0} anos${estado(p) ? ' <b class="per" style="display:inline">' + estado(p) + '</b>' : ''} ${selo(p)}`, `data-p="${p.id}"`)).join('')}</div></section>`, true);
   $('#for').onchange = e => { S.forma = e.target.value; autoXI(); salva(); vai('elenco', true); }; $('#men').onchange = e => { S.ment = +e.target.value; salva(); };
   $('#auto').onclick = () => { autoXI(); salva(); vai('elenco', true); recado('Time escalado.'); };
+  $('#resv').onclick = () => { const n = escalaReservas(); salva(); vai('elenco', true); recado(n ? `Reservas escalados. ${n > 1 ? `${n} titulares completam` : '1 titular completa'} o time.` : 'Reservas escalados.'); };
   $('main').onclick = e => { const b = e.target.closest('[data-i]'), c = e.target.closest('[data-p]'); if (b) folhaJog(pj(S.xi[+b.dataset.i]), +b.dataset.i); if (c) folhaJog(pj(c.dataset.p)); };
 }
 const fichaHTML = p => `<div class="lado" style="justify-content:flex-start"><span class="fo ${faixa(ovr(p))}" style="flex:none;width:56px;height:56px;font-size:26px">${ovr(p)}</span><div><h2>${esc(p.n)}</h2><p class="mut">${POSN[p.p]}, ${p.id0} anos</p></div></div>

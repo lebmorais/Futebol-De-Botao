@@ -69,6 +69,15 @@ function ladoMeu() {
   return { id: S.eu, eu: true, forma: S.forma, ment: S.ment, xi: xi.map((p, i) => ({ p, s: F[i] })), banco: S.jog.filter(p => apto(p) && !xi.includes(p)).sort((a, b) => nota(b) - nota(a)).slice(0, 9) };
 }
 function autoXI() { S.xi = escala(S.jog, S.forma, apto).map(p => p?.id ?? null); if (S.xi.includes(null)) completaXI(); }
+// Para descansar o time: escala quem fica fora do melhor onze (medido sem olhar a energia, para não alternar a cada toque).
+// Faltando reserva, completam os titulares mais descansados. Devolve quantos titulares ficaram.
+function escalaReservas() {
+  const titulares = new Set(escala(S.jog.filter(apto).map(p => ({ ...p, en: 100 })), S.forma).map(p => p?.id));
+  const xi = escala(S.jog, S.forma, p => apto(p) && !titulares.has(p.id)).map(p => p?.id ?? null);
+  xi.forEach((id, i) => { if (id) return; const pos = FORMA[S.forma][i][0];
+    xi[i] = S.jog.filter(p => apto(p) && !xi.includes(p.id) && (pos === 'GOL') === (p.p === 'GOL')).sort((a, b) => b.en - a.en || nota(b, pos) - nota(a, pos))[0]?.id ?? null; });
+  S.xi = xi; completaXI(); return S.xi.filter(id => titulares.has(id)).length;
+}
 function completaXI() { // tira indisponíveis e preenche buracos; sobe júnior se faltar gente
   S.xi = S.xi.map(i => { const p = S.jog.find(q => q.id === i); return p && apto(p) ? i : null; });
   S.xi.forEach((id, i) => { if (id) return; const pos = FORMA[S.forma][i][0];
