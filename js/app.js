@@ -73,7 +73,7 @@ function casca(h, duas) {
 function vai(a, fica) { mesa?.fecha(); mesa = null; const y = fica ? scrollY : 0; aba = a; ({ inicio: telaInicio, elenco: telaElenco, mercado: telaMercado, tabelas: telaTabelas, clube: telaClube, config: telaConfig })[a](); scrollTo(0, y); }
 
 // Baixa de novo os arquivos do jogo (o navegador pode ter guardado uma versão antiga) e recarrega na mesma aba.
-const VERSAO = 7; // aumentar a cada mudança no jogo
+const VERSAO = 8; // aumentar a cada mudança no jogo
 async function atualizaPagina(e) {
   const b = e.currentTarget; b.disabled = true; b.classList.add('gira'); try { sessionStorage.setItem(CHAVE + '-aba', aba); } catch {}
   const arq = [...document.querySelectorAll('link[rel=stylesheet],script[src]')].map(e => e.href || e.src).filter(u => u.startsWith(location.origin) && location.protocol !== 'file:');
@@ -134,6 +134,18 @@ function telaInicio() {
 }
 
 /* ---------- elenco ---------- */
+function treinoHTML() {
+  const x = OBRAS.ti, n = S.obra.ti;
+  return `<section class="cx1" id="ti"><div class="cab"><h3>Treino intensivo</h3><span class="mut">${n} de 3 vagas</span></div><p class="mut">Quem está aqui e não entra em campo evolui como se tivesse jogado, mas cansa a cada jogo. Abaixo de ${EXAUSTO}% de energia, para de evoluir: reveze os jogadores.</p><div class="lista">${x.custo.map((c, i) => {
+    if (i < n) { const p = S.jog.find(q => q.id === S.treino[i]); return p ? linhaJog(p, null, 'Trocar', `${POSN[p.p]}, ${p.id0} anos${p.les ? ' <b class="per" style="display:inline">machucado, sem treinar</b>' : S.xi.includes(p.id) ? ' <b class="per" style="display:inline">titular, sem treinar</b>' : p.en < EXAUSTO ? ' <b class="per" style="display:inline">cansado, sem evoluir</b>' : ''} ${selo(p)}`, `data-t="${i}"`) : `<button class="vaga" data-t="${i}">Escolher jogador para a vaga ${i + 1}</button>`; }
+    const t = travaTreino(i); return `<div class="trava"><span><b>Vaga ${i + 1}</b><small class="mut">${t || (i > n ? 'Compre antes a vaga anterior' : S.cx < c ? `Faltam ${din(c - S.cx)} no caixa` : 'Disponível')}</small></span>${i === n && !t ? `<button class="sec" id="ct" ${S.cx < c ? 'disabled style="opacity:.5"' : ''}>Comprar por ${din(c)}</button>` : `<b class="num mut">${din(c)}</b>`}</div>`; }).join('')}</div></section>`;
+}
+function folhaTreino(vaga) {
+  const l = S.jog.filter(p => !S.xi.includes(p.id) && !S.treino.includes(p.id) && podeCrescer(p)).sort((a, b) => (a.en < EXAUSTO) - (b.en < EXAUSTO) || margem(b) - margem(a) || nota(b) - nota(a)), atual = S.jog.find(p => p.id === S.treino[vaga]);
+  const poe = id => { const e = poeTreino(vaga, id); fechaFolha(); recado(e || (id ? `${S.jog.find(p => p.id === id).n} entrou no treino intensivo.` : 'Vaga liberada.')); salva(); vai('elenco', true); };
+  abreFolha(`<h2>${atual ? `Quem treina no lugar de ${esc(atual.n)}?` : 'Quem vai treinar?'}</h2><p class="mut">Só reservas que ainda podem evoluir, começando por quem tem mais a crescer.</p><div class="lista">${l.map(p => linhaJog(p, null, '', `${POSN[p.p]}, ${p.id0} anos${estado(p) ? ' <b class="per" style="display:inline">' + estado(p) + '</b>' : ''} ${selo(p)}`, `data-q="${p.id}"`)).join('') || '<p>Nenhum reserva pode evoluir agora. Jovens da base e do mercado são boas opções.</p>'}</div>${atual ? '<button class="sec" id="lv">Deixar a vaga livre</button>' : ''}<button class="sec" data-x>Cancelar</button>`);
+  $('.lista', folhaD).onclick = e => { const b = e.target.closest('[data-q]'); if (b) poe(b.dataset.q); }; $('#lv')?.addEventListener('click', () => poe(null));
+}
 function telaElenco() {
   completaXI(); const F = FORMA[S.forma], pj = id => S.jog.find(p => p.id === id), fora = S.jog.filter(p => !S.xi.includes(p.id)).sort((a, b) => POS.indexOf(a.p) - POS.indexOf(b.p) || nota(b) - nota(a));
   casca(`<section class="cx1"><div class="cab"><h3>Titulares</h3><span class="num">Força ${Math.round(forcaMeu())}</span></div>
@@ -141,18 +153,22 @@ function telaElenco() {
   <div class="campinho">${F.map(([pos, x, y], i) => { const p = pj(S.xi[i]); return `<button data-i="${i}" style="left:${7 + x * 86}%;top:${94 - y * 100}%" aria-label="${esc(p.n)}, ${POSN[pos]}, força ${ovr(p, pos)}, ${NIVEL[nivel(p)].toLowerCase()}, ${FASE_N[fase(p)].toLowerCase()}">${botaoJog(S.clube, p, 50, ovr(p, pos), i)}<i class="icf i-${fase(p)}">${ICF[fase(p)]}</i><span>${esc(p.n.split(' ').pop())}</span></button>`; }).join('')}</div>
   <p class="mut legt">Aro do botão: nível</p>${legNivel()}<p class="mut legt">Ícone: fase</p><div class="leg">${Object.entries(FASE_N).map(([f, n]) => `<span><i class="icf i-${f}">${ICF[f]}</i>${n}</span>`).join('')}</div>
   <div class="lado"><button class="sec" id="auto">Escalar os melhores</button><button class="sec" id="resv">Escalar os reservas</button></div></section>
-  <section class="cx1"><div class="cab"><h3>Reservas</h3><span class="mut">${S.jog.length} de ${LIMITE} no elenco</span></div><div class="lista">${fora.map(p => linhaJog(p, null, din(valor(p)), `${POSN[p.p]}, ${p.id0} anos${estado(p) ? ' <b class="per" style="display:inline">' + estado(p) + '</b>' : ''} ${selo(p)}`, `data-p="${p.id}"`)).join('')}</div></section>`, true);
+  <div class="col">${treinoHTML()}<section class="cx1"><div class="cab"><h3>Reservas</h3><span class="mut">${S.jog.length} de ${LIMITE} no elenco</span></div><div class="lista">${fora.map(p => linhaJog(p, null, din(valor(p)), `${POSN[p.p]}, ${p.id0} anos${estado(p) ? ' <b class="per" style="display:inline">' + estado(p) + '</b>' : ''}${S.treino.includes(p.id) ? ' <b class="s-evo" style="display:inline">em treino</b>' : ''} ${selo(p)}`, `data-p="${p.id}"`)).join('')}</div></section></div>`, true);
+  $('#ct')?.addEventListener('click', () => { const n = S.obra.ti; confirma(`Comprar a vaga ${n + 1} do treino intensivo?`, `Custa ${din(OBRAS.ti.custo[n])}. A vaga é do clube para sempre, mesmo se ele cair de divisão.`, 'Comprar', () => { recado(constroi('ti') || 'Vaga comprada. Escolha quem vai treinar.'); salva(); vai('elenco', true); }); });
   $('#for').onchange = e => { S.forma = e.target.value; autoXI(); salva(); vai('elenco', true); }; $('#men').onchange = e => { S.ment = +e.target.value; salva(); };
   $('#auto').onclick = () => { autoXI(); salva(); vai('elenco', true); recado('Time escalado.'); };
   $('#resv').onclick = () => { const n = escalaReservas(); salva(); vai('elenco', true); recado(n ? `Reservas escalados. ${n > 1 ? `${n} titulares completam` : '1 titular completa'} o time.` : 'Reservas escalados.'); };
-  $('main').onclick = e => { const b = e.target.closest('[data-i]'), c = e.target.closest('[data-p]'); if (b) folhaJog(pj(S.xi[+b.dataset.i]), +b.dataset.i); if (c) folhaJog(pj(c.dataset.p)); };
+  $('main').onclick = e => { const b = e.target.closest('[data-i]'), c = e.target.closest('[data-p]'); if (b) folhaJog(pj(S.xi[+b.dataset.i]), +b.dataset.i); if (c) folhaJog(pj(c.dataset.p)); const t = e.target.closest('[data-t]'); if (t) folhaTreino(+t.dataset.t); };
 }
 const LIVRE = { c1: '#8d979e', c2: '#51645a', e: 's', s: '' };
 const fichaHTML = (p, t = S.clube) => `<div class="lado" style="justify-content:flex-start">${botaoJog(t, p, 76, ovr(p))}<div><h2>${esc(p.n)}</h2><p class="mut">${POSN[p.p]}, ${p.id0} anos</p><p><b class="tag ${nv(p)}">${NIVEL[nivel(p)]}</b></p></div></div>${p.ex ? '<p class="mut">Talento fora da curva: evolui em dobro e pode passar de 92 de força. Em troca, ganha 2,5 vezes o salário de um jogador da mesma força.</p>' : ''}
   <div>${ATR.map((n, i) => (i === 0) !== (p.p === 'GOL') && i === 0 ? '' : `<div class="atr"><span>${n}</span><div><i style="width:${p.a[i]}%"></i></div><span class="num">${p.a[i]}</span></div>`).join('')}</div>`;
 function folhaJog(p, vaga) {
   abreFolha(`${fichaHTML(p)}<div class="fatos"><div><b>${din(valor(p))}</b><span>Valor</span></div><div><b>${din(salario(p))}</b><span>Salário por jogo</span></div><div><b>${Math.round(p.en)}%</b><span>Energia</span></div><div><b>${p.j}</b><span>Jogos</span></div><div><b>${p.g}</b><span>Gols</span></div><div><b>${FASE_N[fase(p)]}</b><span>Fase</span></div></div>${estado(p) ? `<p class="per"><b>Fora: ${estado(p)}</b></p>` : ''}
-  ${vaga !== undefined ? '<button class="cta" id="tr">Trocar titular</button>' : apto(p) ? '<button class="cta" id="tr">Colocar no time</button>' : ''}<button class="sec per" id="vd">Vender por ${din(precoVenda(p))}</button><button class="sec" data-x>Fechar</button>`);
+  ${vaga !== undefined ? '<button class="cta" id="tr">Trocar titular</button>' : apto(p) ? '<button class="cta" id="tr">Colocar no time</button>' : ''}${vaga === undefined && S.obra.ti && podeCrescer(p) ? `<button class="sec" id="pt">${S.treino.includes(p.id) ? 'Tirar do treino intensivo' : 'Pôr no treino intensivo'}</button>` : ''}<button class="sec per" id="vd">Vender por ${din(precoVenda(p))}</button><button class="sec" data-x>Fechar</button>`);
+  $('#pt')?.addEventListener('click', () => { const n = S.treino.indexOf(p.id), livre = S.treino.indexOf(null), poe = i => { const e = poeTreino(i, n < 0 ? p.id : null); fechaFolha(); recado(e || `${p.n} ${n < 0 ? 'entrou no' : 'saiu do'} treino intensivo.`); salva(); vai('elenco', true); };
+    if (n >= 0) return poe(n); if (livre >= 0) return poe(livre);
+    abreFolha(`<h2>${esc(p.n)} treina no lugar de quem?</h2><div class="lista">${S.treino.map((id, i) => linhaJog(S.jog.find(q => q.id === id), null, '', 'Em treino', `data-v="${i}"`)).join('')}</div><button class="sec" data-x>Cancelar</button>`); $('.lista', folhaD).onclick = e => { const b = e.target.closest('[data-v]'); if (b) poe(+b.dataset.v); }; });
   $('#tr')?.addEventListener('click', () => vaga !== undefined ? escolhe(`Quem entra no lugar de ${esc(p.n)}?`, S.jog.filter(q => apto(q) && !S.xi.includes(q.id)), FORMA[S.forma][vaga][0], q => { S.xi[vaga] = q.id; })
     : escolheVaga(p));
   $('#vd').onclick = () => confirma(`Vender ${esc(p.n)}?`, `O clube recebe ${din(precoVenda(p))} agora. Propostas de outros clubes costumam pagar mais.`, 'Vender', () => { const e = vende(p.id); recado(e || 'Venda fechada.'); salva(); vai('elenco', true); });
@@ -268,12 +284,12 @@ function telaClube() {
   if (sub === 'tor') { casca(abasC + torcidaHTML(), true); liga(); obras(); return; }
   const o = q => { const x = OBRAS[q], n = S.obra[q], c = x.custo[n], ds = q === 'ct' ? 'Jogadores evoluem mais e se recuperam antes' : 'Jovens melhores sobem todo ano';
     return `<div class="obra"><div class="cab"><b>${x.n}</b><span class="mut">Nível ${n + 1} de ${x.custo.length + 1}</span></div><div class="nivel">${Array.from({ length: x.custo.length + 1 }, (_, i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div><p class="mut">${ds}.</p>${c ? `<button class="sec" data-o="${q}" ${S.cx < c ? 'disabled style="opacity:.5"' : ''}>Ampliar por ${din(c)}</button>` : ''}</div>`; };
-  casca(`${abasC}<div class="col"><section class="cx1"><h3>Estrutura</h3><div>${['ct', 'base'].map(o).join('')}</div><button class="sec" id="vest">Estádio: ${mil(capacidade())} lugares</button></section>${empHTML()}</div>
+  casca(`${abasC}<div class="col"><section class="cx1"><h3>Estrutura</h3><div>${['ct', 'base'].map(o).join('')}</div><button class="sec" id="vest">Estádio: ${mil(capacidade())} lugares</button><button class="sec" id="vti">Treino intensivo: ${S.obra.ti} de 3 vagas</button></section>${empHTML()}</div>
   <div class="col"><section class="cx1"><h3>Contas de ${S.ano}</h3><div class="linhas">${S.ext.map(([t, v]) => `<p><span>${t}</span><b class="${v < 0 ? 'per' : ''}">${din(v)}</b></p>`).join('') || '<p>Nada entrou nem saiu ainda.</p>'}<p><span>Folha por jogo<small class="mut copas">40% no estadual e na Copa do Brasil</small></span><b>${din(folha())}</b></p></div></section>
   <section class="cx1"><h3>História</h3><div class="linhas">${S.hist.map(x => `<p><span>${x.ano}, ${NOMEC[x.k]}${!x.copas && x.lib ? ' e campeão da Libertadores' : ''}${x.copas ? `<small class="mut copas">${x.copas.map(q => q.join(': ')).join('; ')}</small>` : ''}</span><b>${x.fim}${x.sobe ? ', subiu' : x.cai ? ', caiu' : ''}</b></p>`).join('') || '<p>A primeira temporada está em andamento.</p>'}</div></section></div>`, true);
   liga();
   $('#pemp').onclick = () => folhaEmp(); app.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const x = S.emp[+b.dataset.q]; confirma('Quitar o empréstimo?', `Saem ${din(resta(x))} do caixa agora, sem os juros das parcelas que faltam.`, 'Quitar', () => { recado(quitaEmp(+b.dataset.q) || 'Empréstimo quitado.'); salva(); vai('clube', true); }); });
-  obras(); $('#vest').onclick = () => { sub = 'tor'; vai('clube'); };
+  obras(); $('#vti').onclick = () => { vai('elenco'); $('#ti').scrollIntoView({ block: 'center' }); }; $('#vest').onclick = () => { sub = 'tor'; vai('clube'); };
 }
 
 /* ---------- configurações e save em texto ---------- */
@@ -303,7 +319,7 @@ async function textoEmSave(t) {
   const era = S;
   try { // converte e exercita o save antes de aceitar
     const c = g.clube; if (g.v !== 1 || !c.n || !c.s || ![c.c1, c.c2].every(x => /^#[0-9a-f]{6}$/i.test(x)) || !NOMEUF[c.uf] || !TIMES[g.eu] || !(g.ano > 2000) || !Number.isFinite(g.cx)) throw 0;
-    g = atualizaSalvo(g); S = g; cache = {}; if (!FORMA[S.forma] || !minhaDiv() || S.jog.length < 11 || !(forcaMeu() > 0)) throw 0; DIVS.forEach(k => tabela(k)); prestigio(); divida(); S.merc.forEach(x => valor(x.p)); rivais(); meuJogo(S.dia); ladoMeu();
+    g = atualizaSalvo(g); S = g; cache = {}; if (!FORMA[S.forma] || !minhaDiv() || S.jog.length < 11 || !(forcaMeu() > 0)) throw 0; DIVS.forEach(k => tabela(k)); prestigio(); divida(); limpaTreino(); S.merc.forEach(x => valor(x.p)); rivais(); meuJogo(S.dia); ladoMeu();
   } catch { throw Error('Esse save não pôde ser aberto.'); } finally { S = era; cache = {}; }
   return g;
 }

@@ -28,6 +28,7 @@ node testes/trocas.js /tmp        # troca rápida de jogadores cansados (requer 
 node testes/reservas.js /tmp      # escalar os reservas (requer Playwright)
 node testes/rivais.js /tmp        # carrascos e fregueses (requer Playwright)
 node testes/prestigio.js 8          # prestígio, empréstimos e extraordinários
+node testes/treino.js /tmp        # treino intensivo (requer Playwright)
 node testes/niveis.js /tmp        # níveis no botão, mercado e tela de empréstimo (requer Playwright)
 node testes/save.js /tmp          # copiar e colar o save (requer Playwright)
 ```
