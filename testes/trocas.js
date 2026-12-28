@@ -19,6 +19,6 @@ console.log('regra ok');`)();
     await p.waitForSelector('#bc:not([disabled])'); await p.screenshot({ path: `${out}/troca-botao-${w}.png` });
     await p.click('#bc'); await p.waitForTimeout(150); await p.screenshot({ path: `${out}/troca-folha-${w}.png` });
     if ((await p.$$('.par')).length !== 3) er.push('esperava 3 pares'); await p.click('.par >> nth=2'); await p.click('#ft'); await p.waitForTimeout(200);
-    if ((await p.textContent('#nc')) !== '1') er.push('sobrou ' + await p.textContent('#nc')); if ((await p.textContent('#bp')) !== 'Pausar') er.push('ficou pausado');
+    if ((await p.textContent('#nc')) !== '1') er.push('sobrou ' + await p.textContent('#nc')); if ((await p.getAttribute('#bp', 'aria-label')) !== 'Pausar') er.push('ficou pausado');
     if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) er.push('largura ' + w); }
   console.log('tela erros', er); await b.close(); process.exitCode = er.length ? 1 : 0; })();

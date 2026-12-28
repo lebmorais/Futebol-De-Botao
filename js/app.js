@@ -73,7 +73,7 @@ function casca(h, duas) {
 function vai(a, fica) { mesa?.fecha(); mesa = null; const y = fica ? scrollY : 0; aba = a; ({ inicio: telaInicio, elenco: telaElenco, mercado: telaMercado, tabelas: telaTabelas, clube: telaClube, config: telaConfig })[a](); scrollTo(0, y); }
 
 // Baixa de novo os arquivos do jogo (o navegador pode ter guardado uma versão antiga) e recarrega na mesma aba.
-const VERSAO = 5; // aumentar a cada mudança no jogo
+const VERSAO = 6; // aumentar a cada mudança no jogo
 async function atualizaPagina(e) {
   const b = e.currentTarget; b.disabled = true; b.classList.add('gira'); try { sessionStorage.setItem(CHAVE + '-aba', aba); } catch {}
   const arq = [...document.querySelectorAll('link[rel=stylesheet],script[src]')].map(e => e.href || e.src).filter(u => u.startsWith(location.origin) && location.protocol !== 'file:');
@@ -329,17 +329,20 @@ function telaConfig() {
 }
 
 /* ---------- partida ---------- */
+const ICP = { pausa: '<path class="ch" d="M6 4h4v16H6zM14 4h4v16h-4z"/>', segue: '<path class="ch" d="M7 4v16l13-8z"/>', veloz: '<path class="ch" d="M3 5v14l9-7zM12 5v14l9-7z"/>', time: IC.elenco, troca: '<path d="M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4"/>',
+  som: '<path class="ch" d="M3 9h4l5-5v16l-5-5H3z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6a8.500 8.500 0 0 1 0 12"/>', mudo: '<path class="ch" d="M3 9h4l5-5v16l-5-5H3z"/><path d="m16 9 6 6M22 9l-6 6"/>', fim: '<path class="ch" d="M4 4v16l12-8z"/><path d="M19 4v16"/>' };
+const icp = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICP[k]}</svg>`, rot = (b, t) => { b.setAttribute('aria-label', t); b.title = t; };
 function telaPartida(j) {
   const P = abrePartida(j), eu = j.m[0] === S.eu ? 0 : 1, V = [1, 2, 4]; let fechado = false; Som.on = S.som;
   app.innerHTML = `<div class="arena"><div class="placar"><div><span>${esc(T(j.m[0]).n)}</span>${botao(T(j.m[0]), 36)}</div><strong><span id="pl">0 - 0</span><small id="rl">0'</small></strong><div>${botao(T(j.m[1]), 36)}<span>${esc(T(j.m[1]).n)}</span></div></div>
   <div class="palco"><canvas id="cv" role="img" aria-label="Mesa de botão com a partida em andamento"></canvas><div class="grito" id="gr"></div></div><div class="lance" id="la" aria-live="polite">Seu time ataca para cima</div>
-  <div class="ctl"><button id="bp">Pausar</button><button id="bv"></button><button id="bt">Time</button><button id="bc">Trocar<i id="nc"></i></button><button id="bs"></button><button id="bf">Ir ao fim</button></div></div>`;
+  <div class="ctl"><button id="bp" aria-label="Pausar" title="Pausar">${icp('pausa')}</button><button id="bv"></button><button id="bt" aria-label="Mexer no time" title="Mexer no time">${icp('time')}</button><button id="bc">${icp('troca')}<i id="nc"></i></button><button id="bs"></button><button id="bf" aria-label="Ir ao fim da partida" title="Ir ao fim da partida">${icp('fim')}</button></div></div>`;
   const pl = $('#pl'), rl = $('#rl'), la = $('#la'), gr = $('#gr'), bp = $('#bp'), bv = $('#bv'), bs = $('#bs');
-  const poeV = () => { mesa.vel = S.vel; bv.textContent = 'Veloc. ' + S.vel + 'x'; }, poeS = () => { Som.on = S.som; bs.textContent = S.som ? 'Som ligado' : 'Som mudo'; };
-  const cansou = () => { const n = P.fim || P.pen ? 0 : P.cansados(eu).length, b = $('#bc'); if (b) { b.disabled = !n; $('#nc').textContent = n || ''; b.setAttribute('aria-label', n ? `Trocar ${n} ${n > 1 ? 'cansados' : 'cansado'}` : 'Ninguém cansado para trocar'); } };
+  const poeV = () => { mesa.vel = S.vel; bv.innerHTML = icp('veloz') + `<small>${S.vel}x</small>`; rot(bv, `Velocidade ${S.vel}x`); }, poeS = () => { Som.on = S.som; bs.innerHTML = icp(S.som ? 'som' : 'mudo'); rot(bs, S.som ? 'Desligar o som' : 'Ligar o som'); };
+  const cansou = () => { const n = P.fim || P.pen ? 0 : P.cansados(eu).length, b = $('#bc'); if (b) { b.disabled = !n; $('#nc').textContent = n || ''; rot(b, n ? `Trocar ${n} ${n > 1 ? 'cansados' : 'cansado'}` : 'Ninguém cansado para trocar'); } };
   const placar = () => { pl.textContent = P.gol.join(' - '); rl.textContent = P.pen ? 'pênaltis' : P.rel() + "'"; };
   const pens = () => `<div>${[0, 1].map(l => `<div class="pens" aria-label="${esc(T(j.m[l]).n)}">${Array.from({ length: Math.max(5, P.pen.n[0], P.pen.n[1]) }, (_, i) => `<i class="${P.pen.log[l][i] === undefined ? '' : P.pen.log[l][i] ? 's' : 'n'}"></i>`).join('')}</div>`).join('<div style="height:5px"></div>')}</div>`;
-  const pausa = v => { mesa.pausa = v; bp.textContent = v ? 'Continuar' : 'Pausar'; bp.classList.toggle('on', v); };
+  const pausa = v => { mesa.pausa = v; bp.innerHTML = icp(v ? 'segue' : 'pausa'); rot(bp, v ? 'Continuar' : 'Pausar'); bp.classList.toggle('on', v); };
   const fim = () => { if (fechado) return; fechado = true; fechaFolha(); mesa.fecha(); Som.apito(3); const r = encerraPartida(j, P); salva(); telaPos(j, P, r); };
   mesa = new Mesa($('#cv'), P, (d, f) => {
     cansou();
