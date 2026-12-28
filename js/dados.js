@@ -342,6 +342,8 @@ Chivas|CHV|MEX|R|W|v|73
 Monterrey|MTY|MEX|B|W|v|75
 Inter Miami|MIA|USA|K|O|s|76`;
 const CONT = { AS:['KSA','JPN'], AF:['EGY','TUN','RSA'], NO:['MEX','USA'] };
+const PAIS = { ARG:'da Argentina', URU:'do Uruguai', EQU:'do Equador', COL:'da Colômbia', CHI:'do Chile', PAR:'do Paraguai', PER:'do Peru', BOL:'da Bolívia', VEN:'da Venezuela', ESP:'da Espanha', GER:'da Alemanha', ENG:'da Inglaterra', FRA:'da França', ITA:'da Itália', NED:'da Holanda', PTG:'de Portugal', KSA:'da Arábia Saudita', JPN:'do Japão', EGY:'do Egito', TUN:'da Tunísia', RSA:'da África do Sul', MEX:'do México', USA:'dos Estados Unidos' };
+const CONTN = { EU:'da Europa', AS:'da Ásia', AF:'da África', NO:'da América do Norte' };
 const LINGUA = { ESP:'es', MEX:'es', GER:'de', ENG:'en', USA:'en', RSA:'en', FRA:'fr', ITA:'it', NED:'nl', PTG:0, KSA:'ar', EGY:'ar', TUN:'ar', JPN:'ja' };
 const TIMES = [], DIV0 = { A:[], B:[], C:[], D:[], L:[], X:[], W:[] };
 for (const d in RAW) for (const l of RAW[d].split('\n')) {

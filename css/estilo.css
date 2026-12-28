@@ -167,5 +167,5 @@ dialog[open]{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}dialog::b
 .nivel{display:flex;gap:5px}.nivel i{height:9px;flex:1;border-radius:5px;background:var(--pl2)}.nivel .on{background:var(--am)}
 .obra{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--lin)}.obra:first-of-type{border:0;padding-top:0}
 .fimj .per{color:#ffc2c5}
-@media(max-width:360px){#bv{gap:1px}#bv svg{width:20px;height:20px}.jogo{font-size:14px;gap:3px}.jogo span{gap:4px}.jogo span,.jogo b{overflow-wrap:anywhere}.jogo b{min-width:44px;font-size:17px}.clas th{width:17px}.clas th:last-child{width:25px}.clas :is(th,td){padding-left:0;padding-right:1px}.clas td.t>span{gap:5px}.cores button{width:40px;height:40px}}
+@media(max-width:360px){.rank li{gap:7px;padding-inline:3px}.rank strong small{display:none}#bv{gap:1px}#bv svg{width:20px;height:20px}.jogo{font-size:14px;gap:3px}.jogo span{gap:4px}.jogo span,.jogo b{overflow-wrap:anywhere}.jogo b{min-width:44px;font-size:17px}.clas th{width:17px}.clas th:last-child{width:25px}.clas :is(th,td){padding-left:0;padding-right:1px}.clas td.t>span{gap:5px}.cores button{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){*,:before,:after{animation:none!important;transition:none!important}}

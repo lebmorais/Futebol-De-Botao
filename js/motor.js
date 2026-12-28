@@ -418,9 +418,21 @@ function compInicial() { // parte do que cada clube costuma fazer; o clube novo 
     (x.copas || []).forEach(([n, t]) => { const k = copa.find(q => q[1] === n)?.[0]; if (k) p += fase(k, t); }); c[S.eu] = Math.round(c[S.eu] * GUARDA + p); });
   return c;
 }
+// Taças do exterior: sorteadas no fim do ano conforme a força, com valor equivalente ao das brasileiras. S.tx: clube -> [ligas, copas nacionais, continentais]
+const FORTE = ['ENG', 'ESP', 'GER', 'ITA', 'FRA'], MEDIA_X = ['ARG', 'NED', 'PTG'], brasileiro = id => T(id).uf.length === 2;
+const contDe = uf => Object.keys(CONT).find(c => CONT[c].includes(uf)) || 'EU'; // só para DIV0.W; os sul-americanos disputam a Libertadores do jogo
+const PESO_X = id => { const uf = TIMES[id].uf, l = FORTE.includes(uf) ? [PESO_T.A, PESO_T.K] : MEDIA_X.includes(uf) ? [30, 25] : [15, 10]; return [...l, contDe(uf) === 'EU' ? PESO_T.L : 25]; };
+const pontosX = id => { const l = S.tx[id], p = l && PESO_X(id); return l ? l.reduce((s, n, i) => s + n * p[i], 0) : 0; };
+function tacasFora() { // devolve [[nome da taça, clube]] do ano; quando vence um clube que não está no jogo, a taça não entra
+  const l = [], paises = {}, conts = {}, peso = f => Math.exp(f / 6); [...DIV0.L, ...DIV0.W].forEach(id => (paises[TIMES[id].uf] ??= []).push(id)); DIV0.W.forEach(id => (conts[contDe(TIMES[id].uf)] ??= []).push(id));
+  const da = (nome, ids, i, outros) => { const topo = Math.max(...ids.map(id => S.f[id])), w = ids.map(id => peso(S.f[id])); let u = rnd() * (w.reduce((a, b) => a + b) + (outros ? peso(topo - 4) : 0));
+    const v = ids.find((_, k) => (u -= w[k]) < 0); if (v === undefined) return; (S.tx[v] ??= [0, 0, 0])[i]++; l.push([nome, v]); };
+  for (const uf in paises) { da('Liga ' + PAIS[uf], paises[uf], 0, true); da('Copa ' + PAIS[uf], paises[uf], 1, true); }
+  for (const c in conts) da('Copa ' + CONTN[c], conts[c], 2, c !== 'EU'); return l;
+}
 function prestigio() { // todos os clubes, do maior para o menor: l taças, t pontos de taças, c competitividade, p soma
   const tr = Object.fromEntries(trofeus().map(x => [x.id, x]));
-  return TIMES.map((_, id) => { const t = tr[id]?.p || 0, c = S.comp[id] || 0; return { id, l: tr[id]?.l || TACAS.map(() => 0), t, c, p: t + c }; }).sort((a, b) => b.p - a.p || b.t - a.t || S.f[b.id] - S.f[a.id]);
+  return TIMES.map((_, id) => { const t = (tr[id]?.p || 0) + pontosX(id), c = S.comp[id] || 0; return { id, l: tr[id]?.l || TACAS.map(() => 0), t, c, p: t + c }; }).sort((a, b) => b.p - a.p || b.t - a.t || S.f[b.id] - S.f[a.id]);
 }
 const meuPrestigio = () => (trofeus().find(x => x.id === S.eu)?.p || 0) + (S.comp[S.eu] || 0);
 
@@ -472,8 +484,8 @@ function criaCraque() {
   const id = 'x' + S.prox++, t = [...S.div.A, ...DIV0.W].filter(i => i !== S.eu), de = t[ri(0, t.length - 1)], f = Math.min(94, Math.max(FORCA_EX[minhaDiv()], forcaMeu() + 6) + rnd() * 4);
   const p = criaJogador(rnd, POS[ri(0, 5)], f, ri(18, 24), id, TIMES[de].ext); p.ex = 1; p.pot = Math.max(ovr(p) + 1, ri(92, 97)); return { t: de, p, v: Math.round(valor(p) * (.95 + rnd() * .2) / 1000) * 1000, fica: 3 };
 }
-// Traz jogos salvos de versões antigas para a regra atual. Regra 2: valor por fase. Regra 3: estaduais, Copa do Brasil, Mundial e torcida. Regra 4: prestígio e empréstimos.
-const REGRA = 4;
+// Traz jogos salvos de versões antigas para a regra atual. Regra 2: valor por fase. Regra 3: estaduais, Copa do Brasil, Mundial e torcida. Regra 4: prestígio e empréstimos. Regra 5: taças do exterior.
+const REGRA = 5;
 function atualizaSalvo(s) {
   const era = S; S = s; const v = s.regra || 1;
   if (v < 2) s.merc.forEach(x => x.v = Math.round(valor(x.p) * (x.t === null ? .45 : 1.1) / 1000) * 1000);
@@ -486,7 +498,8 @@ function atualizaSalvo(s) {
     s.tor = torNova(TORC[minhaDiv()] * .9, 40 + s.res.filter(x => x === 'V').length * 6);
   }
   recupera(s); s.regra = REGRA;
-  if (v < 4) { s.comp = compInicial(); s.posT = {}; s.emp = []; }
+  if (v < 4) { s.comp = compInicial(); s.emp = []; }
+  if (v < 5) { s.tx = {}; s.fora = []; s.posT = {}; for (let a = 2027; a < s.ano; a++) s.fora = tacasFora(); } // as dos anos já jogados são sorteadas agora
   if (v < 3 && s.dia === 0) montaTemporada(); // a temporada ainda não começou: já entra no calendário novo
   S = era; return s;
 }
@@ -521,7 +534,7 @@ function criaClube(cl) {
   const eu = [...DIV0.D].sort((a, b) => reg(TIMES[a].uf) - reg(TIMES[b].uf) || f[a] - f[b])[0];
   S = { v: 1, regra: REGRA, tor: torNova(), sem: Math.floor(rnd() * 1e9), ano: 2027, eu, clube: { ...cl, ext: false }, f, div: { A:[...DIV0.A], B:[...DIV0.B], C:[...DIV0.C], D:[...DIV0.D] },
     lib: LIB0.map(n => TIMES.findIndex(t => t.n === n)), jog: [], xi: [], forma: '4-4-2', ment: 0, cx: 500e3, ext: [], obra: { est:0, ct:0, base:0 }, foi: {}, prox: 1,
-    av: [], res: [], hist: [], jogos: 0, merc: [], prop: null, vel: 1, som: true, est: estNova(2027), tro: {}, posT: {}, emp: [] };
+    av: [], res: [], hist: [], jogos: 0, merc: [], prop: null, vel: 1, som: true, est: estNova(2027), tro: {}, posT: {}, emp: [], tx: {}, fora: [] };
   f[eu] = 46; S.comp = compInicial();
   VAGAS.forEach((pos, i) => S.jog.push(novo(criaJogador(rnd, pos, 46.5 + gauss() * 2.6 - (i > 10 ? 4 : 0), i > 10 ? ri(17, 22) : ri(20, 32), 'm' + S.prox++))));
   montaTemporada(); aviso(`${cl.n} foi fundado e estreia na Série D.`);
@@ -554,7 +567,7 @@ function viraAno() {
   S.hist.unshift({ ano: S.ano, k, fim: ateOnde(), sobe, cai, camp, lib: S.c.L.camp === S.eu, copas: copasMinhas().map(x => [NOMEC[x], ateOnde(x)]) });
   S.tor.h = clamp(50 + (S.tor.h - 50) * .6 + (sobe ? 15 : cai ? -20 : 0), 5, 95); S.tor.ano = [0, 0, 0, 0]; if (sobe || cai) S.tor.log.unshift([sobe ? 'Acesso de divisão' : 'Rebaixamento', sobe ? 15 : -20]);
   premio.forEach(([, v]) => S.cx += v);
-  S.posT = {}; prestigio().forEach((x, i) => { if (i < 60 || x.id === S.eu) S.posT[x.id] = i + 1; }); S.comp = compAnoQueVem(); TACAS.forEach(x => campsDe(x).forEach(id => daTaca(S.tro, id, x))); enxugaArt(S);
+  S.posT = {}; prestigio().forEach((x, i) => S.posT[x.id] = i + 1); S.comp = compAnoQueVem(); S.fora = tacasFora(); TACAS.forEach(x => campsDe(x).forEach(id => daTaca(S.tro, id, x))); enxugaArt(S);
   const tira = (d, l) => S.div[d] = S.div[d].filter(i => !l.includes(i));
   const mov = [['A', 'B', q.A.cai], ['B', 'A', q.B.sobe], ['B', 'C', q.B.cai], ['C', 'B', q.C.sobe], ['C', 'D', q.C.cai], ['D', 'C', q.D.sobe]];
   mov.forEach(([d, , l]) => tira(d, l)); mov.forEach(([d, p, l]) => { S.div[p].push(...l); if (d > p) l.forEach(i => S.f[i] += 1.5); });
