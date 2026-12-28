@@ -32,8 +32,11 @@ const pesoFase = p => { const f = fase(p);
   if (f === 'dec') return [.75, .6, .45, .3][p.id0 - 31] ?? .15;
   if (f === 'auge') return p.id0 > 28 ? 1 : 1.15;
   return 1.05 + .05 * Math.min(20, margem(p)); };
-const valor = p => Math.round(60e3 * Math.exp(.19 * (nota(p) - 45)) * pesoFase(p) / 1000) * 1000;
-const salario = p => Math.round(60e3 * Math.exp(.17 * (nota(p) - 45)) * .004 / 10) * 10;
+const valor = p => Math.round(60e3 * Math.exp(.19 * (nota(p) - 45)) * pesoFase(p) * (p.ex ? 1.2 : 1) / 1000) * 1000;
+const salario = p => Math.round(60e3 * Math.exp(.17 * (nota(p) - 45)) * .004 * (p.ex ? 2.5 : 1) / 10) * 10;
+// Nível do botão. Extraordinário (p.ex) não depende da força do momento: é um talento à parte.
+const NIVEL = ['', 'Bronze', 'Prata', 'Ouro', 'Diamante', 'Extraordinário'];
+const nivel = p => { const o = ovr(p); return p.ex ? 5 : o >= 80 ? 4 : o >= 68 ? 3 : o >= 56 ? 2 : 1; };
 const novo = p => Object.assign(p, { en: 100, les: 0, sus: 0, am: 0, g: 0, j: 0 });
 
 const VAGAS = ['GOL','ZAG','ZAG','LAT','LAT','VOL','VOL','MEI','MEI','ATA','ATA','GOL','ZAG','LAT','VOL','MEI','ATA','MEI','ATA'];
@@ -337,6 +340,7 @@ function encerraPartida(j, P) { // P é a Partida já terminada
     const a = S.tor.ano; a[0]++; a[1] += pub; a[2] += cap; a[3] += quer >= cap; }
   if (res === 'V') soma('Prêmio por vitória', E.vit);
   soma('Salários', -Math.round(folha() * parteFolha(k)));
+  const parc = pagaParcelas(); if (parc) soma('Parcelas de empréstimo', -parc);
   const passou = P.o.decide ? venceu(S.c[k], r, j.i, ehUnico(k, r)) === S.eu : undefined, final = P.o.decide && /^Final/.test(FASES[k][r]);
   const tor = reageTorcida(j, eu === 0, P.gol[eu], P.gol[1 - eu], passou, final && passou, rival);
   // cartões, lesões, energia e evolução
@@ -344,7 +348,7 @@ function encerraPartida(j, P) { // P é a Partida já terminada
   S.jog.forEach(p => {
     if (p.sus) p.sus--; if (p.les) p.les--;
     if (jogaram.has(p.id)) { p.j++; (S.est.art[p.id] ??= [p.n, 0, 0])[2]++;
-      if (p.id0 < 30 && nota(p) < p.pot && rnd() < (.2 + .09 * S.obra.ct) * (p.id0 < 24 ? 1.3 : .75)) {
+      if (p.id0 < 30 && nota(p) < p.pot && rnd() < (.2 + .09 * S.obra.ct) * (p.id0 < 24 ? 1.3 : .75) * (p.ex ? 2 : 1)) {
         const w = PESO[p.p], i = w.map((x, i) => [x * rnd(), i]).sort((a, b) => b[0] - a[0])[0][1], antes = ovr(p);
         p.a[i] = Math.min(99, p.a[i] + 1); if (ovr(p) > antes) cresc.push(p); }
     }
@@ -390,7 +394,52 @@ function trofeus() { // taças já guardadas mais as decididas na temporada em c
   const t = Object.fromEntries(Object.entries(S.tro).map(([i, l]) => [i, [...l]])); TACAS.forEach(k => campsDe(k).forEach(id => daTaca(t, id, k)));
   return Object.entries(t).map(([i, l]) => ({ id: +i, l, p: pontosT(l) })).sort((a, b) => b.p - a.p || b.l.map((n, i) => n - a.l[i]).find(Boolean) || T(a.id).n.localeCompare(T(b.id).n));
 }
-const ordemGuardada = () => { const c = S.c; S.c = Object.fromEntries(TACAS.map(k => [k, {}])); const o = trofeus().map(x => x.id); S.c = c; return o; }; // sem as taças do ano em curso
+// Prestígio = taças + competitividade. A competitividade guarda 70% do ano anterior e soma as campanhas do ano:
+// posição na divisão e até onde o time foi em cada copa. Ficar na Série A e ir longe todo ano a mantém alta.
+const GUARDA = .7, CAMP = { K: { 'Primeira fase': 1, 'Segunda fase': 2, 'Terceira fase': 4, Oitavas: 7, Quartas: 12, Semifinal: 18, Final: 26 }, L: { '': 12, Oitavas: 20, Quartas: 28, Semifinal: 38, Final: 50 },
+  M: { '': 12, Quartas: 20, Semifinal: 30, Final: 42 }, E: { '': 0, Semifinal: 2, Final: 4 }, D: { '': 1, 'Segunda fase': 2, '16 avos': 3, Oitavas: 4, Quartas: 5, Semifinal: 6, Final: 7 } };
+const ptLiga = (k, pos) => k === 'A' ? 30 + (20 - pos) * 1.5 : k === 'B' ? 14 + (20 - pos) * .5 : 7 + (24 - pos) * .2;
+const ptExt = f => Math.max(0, f - 50) * 1.2 + Math.max(0, f - 70) * 1.5; // o ano dos clubes do exterior não é simulado: sai da força
+function campanhasDoAno() { // pontos de competitividade de cada clube na temporada
+  const t = {}, soma = (id, n) => t[id] = (t[id] || 0) + n;
+  for (const k of ['A', 'B', 'C']) tabela(k).forEach((x, i) => soma(x.id, ptLiga(k, i + 1)));
+  for (const k in CAMP) { const c = S.c[k], m = {}; if (!c.r.length) continue; c.t.forEach(id => m[id] = CAMP[k][''] || 0);
+    c.r.forEach((r, i) => { if (ehMata(k, i)) r.forEach(x => [x[0], x[1]].forEach(id => m[id] = Math.max(m[id] || 0, CAMP[k][nomeRodada(k, i).split(',')[0]]))); }); for (const id in m) soma(id, m[id]); }
+  [...DIV0.L, ...DIV0.W].forEach(id => soma(id, DIV0.W.includes(id) ? ptExt(S.f[id]) : Math.max(0, S.f[id] - 50) * 1.2)); return t;
+}
+function compAnoQueVem() { const c = campanhasDoAno(); return TIMES.map((_, i) => Math.round((S.comp[i] || 0) * GUARDA + (c[i] || 0))); }
+function compInicial() { // parte do que cada clube costuma fazer; o clube novo começa do zero
+  const c = TIMES.map(() => 0), por = (a, b) => S.f[b] - S.f[a], est = 1 / (1 - GUARDA);
+  for (const k of ['A', 'B', 'C', 'D']) [...S.div[k]].sort(por).forEach((id, i) => { if (id !== S.eu) c[id] = Math.round((k === 'D' ? 1 + Math.max(0, 4 - i / 12) : ptLiga(k, i + 1) + Math.max(0, S.f[id] - 70) * 1.5) * est); });
+  [...DIV0.L, ...DIV0.W].forEach(id => c[id] = Math.round((DIV0.W.includes(id) ? ptExt(S.f[id]) : Math.max(0, S.f[id] - 50) * 1.2 + 16) * est));
+  // jogos salvos de antes: refaz a do clube pelas campanhas da História
+  [...S.hist].reverse().forEach(x => { const fase = (k, t) => CAMP[k][/ampeão/.test(t) ? 'Final' : t] ?? CAMP[k][''] ?? 0, copa = Object.entries({ E: NOMEC.E, K: NOMEC.K, L: NOMEC.L, M: NOMEC.M });
+    let p = x.k === 'D' ? fase('D', x.fim) : ptLiga(x.k, x.fim === 'Campeão' ? 1 : x.fim === 'Vice-campeão' ? 2 : parseInt(x.fim) || 8);
+    (x.copas || []).forEach(([n, t]) => { const k = copa.find(q => q[1] === n)?.[0]; if (k) p += fase(k, t); }); c[S.eu] = Math.round(c[S.eu] * GUARDA + p); });
+  return c;
+}
+function prestigio() { // todos os clubes, do maior para o menor: l taças, t pontos de taças, c competitividade, p soma
+  const tr = Object.fromEntries(trofeus().map(x => [x.id, x]));
+  return TIMES.map((_, id) => { const t = tr[id]?.p || 0, c = S.comp[id] || 0; return { id, l: tr[id]?.l || TACAS.map(() => 0), t, c, p: t + c }; }).sort((a, b) => b.p - a.p || b.t - a.t || S.f[b.id] - S.f[a.id]);
+}
+const meuPrestigio = () => (trofeus().find(x => x.id === S.eu)?.p || 0) + (S.comp[S.eu] || 0);
+
+/* ---------- empréstimos ---------- */
+// S.emp: [{ v: valor pedido, n: jogos que faltam, de: jogos no total, p: parcela por jogo }]
+const PRAZOS = [[15, .08], [30, .15], [60, .28]]; // jogos do clube e juros no total
+const redondo = v => { const e = 10 ** Math.max(3, Math.floor(Math.log10(Math.max(1, v))) - 1); return Math.floor(v / e) * e; };
+const limiteEmp = (p = meuPrestigio()) => redondo(500e3 + 20e3 * p ** 1.5);
+const resta = x => Math.ceil(x.v * x.n / x.de); // para quitar: só o que falta do valor pedido, sem os juros futuros
+const divida = () => S.emp.reduce((s, x) => s + resta(x), 0);
+const podePedir = () => { const v = limiteEmp() - divida(); return v < 50e3 ? 0 : redondo(v); };
+const parcela = (v, i) => Math.ceil(v * (1 + PRAZOS[i][1]) / PRAZOS[i][0]);
+const parcelas = () => S.emp.reduce((s, x) => s + x.p, 0);
+function pedeEmp(v, i) {
+  if (!PRAZOS[i] || !(v > 0)) return 'Escolha um valor e um prazo.'; if (v > podePedir()) return 'O banco não libera esse valor.';
+  S.emp.push({ v, n: PRAZOS[i][0], de: PRAZOS[i][0], p: parcela(v, i) }); lanca('Empréstimos', v); return null;
+}
+function pagaParcelas() { let t = 0; S.emp.forEach(x => { t += x.p; x.n--; }); const n = S.emp.length; S.emp = S.emp.filter(x => x.n > 0); if (n > S.emp.length) aviso('Um empréstimo foi quitado.'); return t; }
+function quitaEmp(i) { const x = S.emp[i]; if (!x) return 'Esse empréstimo já foi quitado.'; if (S.cx < resta(x)) return 'O caixa não cobre a quitação.'; lanca('Quitação de empréstimo', -resta(x)); S.emp.splice(i, 1); return null; }
 // jogos salvos antes das estatísticas: refaz as taças pelo histórico e os números pela temporada em curso
 function recupera(s) {
   if (s.est && !s.est.adv) { const adv = {}; s.cal.slice(0, s.dia).forEach(d => d.forEach(([k, r]) => s.c[k]?.r[r]?.forEach(m => { const c = m[0] === s.eu ? 0 : m[1] === s.eu ? 1 : -1; if (c < 0 || m[2] === null) return; const a = m[2 + c], b = m[3 - c]; (adv[m[1 - c]] ??= [0, 0, 0])[a > b ? 0 : a === b ? 1 : 2]++; }))); s.est.adv = adv; }
@@ -412,10 +461,19 @@ function renovaMercado() {
     ja.add(p.id); l.push({ t: id, p, v: Math.round(valor(p) * (.95 + rnd() * .3) / 1000) * 1000 });
   }
   for (let n = 0; n < 6; n++) { const p = criaJogador(rnd, POS[ri(0, 5)], f + gauss() * 2.5 - 1, ri(24, 34), 'l' + S.prox++); l.push({ t: null, p, v: Math.round(valor(p) * .45 / 1000) * 1000 }); }
-  S.merc = l;
+  // os extraordinários ficam por três listas e aparecem de vez em quando
+  const fica = S.merc.filter(x => x.p.ex && --x.fica > 0); S.merc.filter(x => x.p.ex && x.fica <= 0).forEach(x => aviso(`${x.p.n}, o extraordinário do mercado, acertou com outro clube.`));
+  if (!fica.length && S.jogos && rnd() < .1) { const x = criaCraque(); fica.push(x); aviso(`Um extraordinário apareceu no mercado: ${x.p.n}, ${POSN[x.p.p].toLowerCase()} de ${x.p.id0} anos.`); }
+  S.merc = [...fica, ...l];
 }
-// Traz jogos salvos de versões antigas para a regra atual. Regra 2: valor por fase. Regra 3: estaduais, Copa do Brasil, Mundial e torcida.
-const REGRA = 3;
+// Extraordinário: já chega acima de todos na divisão, evolui em dobro e pode passar de 92. Custa mais e ganha 2,5 vezes o salário normal.
+const FORCA_EX = { D: 60, C: 68, B: 76, A: 87 };
+function criaCraque() {
+  const id = 'x' + S.prox++, t = [...S.div.A, ...DIV0.W].filter(i => i !== S.eu), de = t[ri(0, t.length - 1)], f = Math.min(94, Math.max(FORCA_EX[minhaDiv()], forcaMeu() + 6) + rnd() * 4);
+  const p = criaJogador(rnd, POS[ri(0, 5)], f, ri(18, 24), id, TIMES[de].ext); p.ex = 1; p.pot = Math.max(ovr(p) + 1, ri(92, 97)); return { t: de, p, v: Math.round(valor(p) * (.95 + rnd() * .2) / 1000) * 1000, fica: 3 };
+}
+// Traz jogos salvos de versões antigas para a regra atual. Regra 2: valor por fase. Regra 3: estaduais, Copa do Brasil, Mundial e torcida. Regra 4: prestígio e empréstimos.
+const REGRA = 4;
 function atualizaSalvo(s) {
   const era = S; S = s; const v = s.regra || 1;
   if (v < 2) s.merc.forEach(x => x.v = Math.round(valor(x.p) * (x.t === null ? .45 : 1.1) / 1000) * 1000);
@@ -428,6 +486,7 @@ function atualizaSalvo(s) {
     s.tor = torNova(TORC[minhaDiv()] * .9, 40 + s.res.filter(x => x === 'V').length * 6);
   }
   recupera(s); s.regra = REGRA;
+  if (v < 4) { s.comp = compInicial(); s.posT = {}; s.emp = []; }
   if (v < 3 && s.dia === 0) montaTemporada(); // a temporada ainda não começou: já entra no calendário novo
   S = era; return s;
 }
@@ -462,8 +521,8 @@ function criaClube(cl) {
   const eu = [...DIV0.D].sort((a, b) => reg(TIMES[a].uf) - reg(TIMES[b].uf) || f[a] - f[b])[0];
   S = { v: 1, regra: REGRA, tor: torNova(), sem: Math.floor(rnd() * 1e9), ano: 2027, eu, clube: { ...cl, ext: false }, f, div: { A:[...DIV0.A], B:[...DIV0.B], C:[...DIV0.C], D:[...DIV0.D] },
     lib: LIB0.map(n => TIMES.findIndex(t => t.n === n)), jog: [], xi: [], forma: '4-4-2', ment: 0, cx: 500e3, ext: [], obra: { est:0, ct:0, base:0 }, foi: {}, prox: 1,
-    av: [], res: [], hist: [], jogos: 0, merc: [], prop: null, vel: 1, som: true, est: estNova(2027), tro: {}, posT: {} };
-  f[eu] = 46;
+    av: [], res: [], hist: [], jogos: 0, merc: [], prop: null, vel: 1, som: true, est: estNova(2027), tro: {}, posT: {}, emp: [] };
+  f[eu] = 46; S.comp = compInicial();
   VAGAS.forEach((pos, i) => S.jog.push(novo(criaJogador(rnd, pos, 46.5 + gauss() * 2.6 - (i > 10 ? 4 : 0), i > 10 ? ri(17, 22) : ri(20, 32), 'm' + S.prox++))));
   montaTemporada(); aviso(`${cl.n} foi fundado e estreia na Série D.`);
 }
@@ -495,7 +554,7 @@ function viraAno() {
   S.hist.unshift({ ano: S.ano, k, fim: ateOnde(), sobe, cai, camp, lib: S.c.L.camp === S.eu, copas: copasMinhas().map(x => [NOMEC[x], ateOnde(x)]) });
   S.tor.h = clamp(50 + (S.tor.h - 50) * .6 + (sobe ? 15 : cai ? -20 : 0), 5, 95); S.tor.ano = [0, 0, 0, 0]; if (sobe || cai) S.tor.log.unshift([sobe ? 'Acesso de divisão' : 'Rebaixamento', sobe ? 15 : -20]);
   premio.forEach(([, v]) => S.cx += v);
-  const antes = {}; S.tro && Object.keys(S.tro).length && ordemGuardada().forEach((id, i) => antes[id] = i + 1); S.posT = antes; TACAS.forEach(x => campsDe(x).forEach(id => daTaca(S.tro, id, x))); enxugaArt(S);
+  S.posT = {}; prestigio().forEach((x, i) => { if (i < 60 || x.id === S.eu) S.posT[x.id] = i + 1; }); S.comp = compAnoQueVem(); TACAS.forEach(x => campsDe(x).forEach(id => daTaca(S.tro, id, x))); enxugaArt(S);
   const tira = (d, l) => S.div[d] = S.div[d].filter(i => !l.includes(i));
   const mov = [['A', 'B', q.A.cai], ['B', 'A', q.B.sobe], ['B', 'C', q.B.cai], ['C', 'B', q.C.sobe], ['C', 'D', q.C.cai], ['D', 'C', q.D.sobe]];
   mov.forEach(([d, , l]) => tira(d, l)); mov.forEach(([d, p, l]) => { S.div[p].push(...l); if (d > p) l.forEach(i => S.f[i] += 1.5); });

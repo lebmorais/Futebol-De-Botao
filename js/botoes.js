@@ -30,7 +30,7 @@ const Som = {
 
 class Mesa { // anima a Partida: cada passo tem peteleco, bola correndo e botões deslizando
   constructor(cv, P, aoPasso) {
-    this.cv = cv; this.P = P; this.aoPasso = aoPasso; this.g = cv.getContext('2d'); this.vel = 1; this.pausa = false; this.vira = !!P.T[1].eu; this.k = 1; this.desc = null; this.espera = 0;
+    this.cv = cv; this.P = P; this.aoPasso = aoPasso; this.g = cv.getContext('2d'); this.vel = 1; this.pausa = false; this.vira = !!P.T[1].eu; this.calmo = matchMedia('(prefers-reduced-motion:reduce)').matches; this.k = 1; this.desc = null; this.espera = 0;
     this.cor = P.T.map(t => { const x = T(t.id); return { c1: x.c1, c2: x.c2, e: x.e }; });
     const [a, b] = this.cor; if (difer(a.c1, b.c1) < 110) { [b.c1, b.c2] = [b.c2, b.c1]; if (difer(a.c1, b.c1) < 110) { b.c1 = luz(a.c1) > .5 ? '#22252b' : '#f4f4f4'; b.e = 's'; } }
     this.A = this.copia(); this.B = this.A; this.ro = new ResizeObserver(() => this.mede()); this.ro.observe(cv.parentElement); this.mede();
@@ -43,6 +43,13 @@ class Mesa { // anima a Partida: cada passo tem peteleco, bola correndo e botõe
     const raz = 1.6, w = Math.min(c.width, c.height / raz), h = Math.min(c.height, w * 1.75); this.w = w; this.h = h; this.d = d;
     this.cv.width = w * d; this.cv.height = h * d; this.cv.style.width = w + 'px'; this.cv.style.height = h + 'px';
     this.bx = w * .045; this.by = h * .052; this.cw = w - this.bx * 2; this.ch = h - this.by * 2; this.r = w * .041; this.pintaMesa(); this.sprites(); this.desenha(1);
+  }
+  aro(p, X, Y, i, gol) { // aro do nível, com um brilho que gira; o do extraordinário é um arco-íris em movimento
+    const { g, r } = this, n = nivel(p), t = this.calmo ? 0 : performance.now() / 1000, traço = () => { g.beginPath(); gol ? g.roundRect(X - r * 1.35, Y - r * .62, r * 2.7, r * 1.24, r * .16) : g.arc(X, Y, r * 1.02, 0, 7); g.stroke(); };
+    g.lineWidth = r * (n > 4 ? .24 : .17);
+    if (n > 4) { const c = g.createConicGradient(t * 2.4, X, Y); for (let k = 0; k <= 6; k++) c.addColorStop(k / 6, `hsl(${k * 60} 100% 62%)`); g.strokeStyle = c; } else g.strokeStyle = ['', '#b9743f', '#d3dbe0', '#ffc928', '#7fe3ff'][n];
+    traço(); if (this.calmo || n > 4) return;
+    const c = g.createConicGradient(t * 1.3 + i * .9, X, Y); c.addColorStop(0, '#fff0'); c.addColorStop(.08, '#fff'); c.addColorStop(.16, '#fff0'); g.strokeStyle = c; traço();
   }
   xy(q) { return [this.bx + (this.vira ? 1 - q.x : q.x) * this.cw, this.by + (this.vira ? q.y : 1 - q.y) * this.ch]; }
   pintaMesa() {
@@ -84,7 +91,7 @@ class Mesa { // anima a Partida: cada passo tem peteleco, bola correndo e botõe
     for (const l of [0, 1]) this.P.T[l].xi.forEach((x, i) => { if (x.fora) return;
       const at = ((i * 7 + l * 3) % 11) / 11 * .22, a = this.A.P[l][i], b = this.B.P[l][i]; let q;
       if (chuta && l === D.l && i === D.i) { const v = clamp(k / .12, 0, 1), bat = mix(a, this.A.b, v * .7); q = k < .12 ? bat : mix(bat, b, solta((k - .3) / .65)); ped = [q, k]; } else q = mix(a, b, solta((k - .1 - at) / .62));
-      const [X, Y] = this.xy(q), s = this.sp[l][i ? 0 : 1], z = r * 3; g.drawImage(s, X - z / 2, Y - z / 2, z, z);
+      const [X, Y] = this.xy(q), s = this.sp[l][i ? 0 : 1], z = r * 3; g.drawImage(s, X - z / 2, Y - z / 2, z, z); this.aro(x.p, X, Y, i + l * 11, !i);
       const c = this.cor[l]; g.font = `800 ${r * (i ? .92 : .85)}px "Barlow Semi Condensed",sans-serif`; g.lineWidth = r * .3; g.strokeStyle = c.c1; g.lineJoin = 'round'; const n = i + 1; if (i && c.e !== 's') g.strokeText(n, X, Y + r * .06); g.fillStyle = tinta(c.c1); g.fillText(n, X, Y + r * .06); });
     if (ped && ped[1] < .3) { const [X, Y] = this.xy(ped[0]), v = ped[1] / .3, [bx2, by2] = this.xy(alvo), ang = Math.atan2(by2 - Y, bx2 - X); g.save(); g.globalAlpha = .8 * (1 - v); g.translate(X - Math.cos(ang) * r * (.5 + v), Y - Math.sin(ang) * r * (.5 + v)); g.fillStyle = '#ffcf1a'; g.beginPath(); g.arc(0, 0, r * 1.05, 0, 7); g.fill(); g.strokeStyle = '#b98900'; g.lineWidth = 1.5; g.stroke(); g.restore(); } // palheta
     const [X, Y] = this.xy(bola), br = r * .42; g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.arc(X + 1, Y + br * .4, br, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, br, 0, 7); g.fill(); g.strokeStyle = '#1a1a1a'; g.lineWidth = 1.2; g.stroke(); g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(X, Y, br * .34, 0, 7); g.fill();
