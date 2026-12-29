@@ -130,6 +130,14 @@ tr.eu td{background:light-dark(#fff3bf,#4a3f0e)}
 .rival{font:800 14px/1 var(--cond);border-radius:20px;padding:4px 10px;border:1.5px solid #fff;color:#fff}.duelo .rival.car{background:#c81e2c}.duelo .rival.fre{background:#1553b5}
 .linhas p.adv{justify-content:flex-start;align-items:center}.adv span{flex:1}
 
+/* história em gráfico */
+.linhas p.balanco{border-top:2px solid var(--ink);font-weight:700}
+.hcap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;min-height:62px}.hcap>b{font:800 40px/1 var(--cond)}.hcap strong{font-weight:700}.hcap div>span{font-weight:700;white-space:nowrap}.hcap p{display:flex;flex-wrap:wrap;gap:2px 12px;font:600 15px/1.4 var(--cond)}.hcap p span{display:flex;gap:4px;align-items:center}
+.hist{display:grid;grid-template-columns:26px minmax(0,1fr)}.hdiv b{display:grid;place-items:center;font:700 20px/1 var(--tit)}.hdiv .taca{color:var(--mut)}.hrol{overflow-x:auto;overscroll-behavior-x:contain;border-radius:10px}.hrol>svg{display:block}
+.hf0{fill:light-dark(#e3eee6,#20362a)}.hf1{fill:light-dark(#f1f6f2,#182820)}.hrol text{text-anchor:middle;font:600 14px var(--cond);fill:var(--mut)}.hrol [data-h]{cursor:pointer}
+.hl{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-dasharray:1 2;stroke-dashoffset:1}.hl.sobe{stroke:var(--vd)}.hl.cai{stroke:var(--vm)}.hp{opacity:0}.hp.on{opacity:1}.hp circle{fill:var(--ink);stroke:var(--pl);stroke-width:2}.hp.on .taca{animation:surge .4s cubic-bezier(.2,1.6,.4,1);transform-box:fill-box;transform-origin:center}@keyframes surge{from{transform:scale(.2)}}#hb{pointer-events:none}
+.hctl{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center}.hctl .sec{padding:0;display:grid;place-items:center}.hctl svg{width:24px;height:24px;fill:none;stroke:currentColor}.hctl .ch{fill:currentColor}
+
 /* treino intensivo */
 .vaga{width:100%;min-height:56px;border:2px dashed var(--mut);border-radius:12px;font-weight:600;margin:6px 0}.trava{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--lin);min-height:58px}.trava:first-child{border:0}.trava small{display:block}.trava .sec{flex:none}
 

@@ -380,7 +380,7 @@ function encerraPartida(j, P) { // P é a Partida já terminada
   cresc.forEach(p => aviso(`${p.n} evoluiu para ${ovr(p)} de força${treinou.has(p.id) ? ' no treino intensivo' : ''}.`)); limpaTreino();
   for (const [q, x] of S.cal[S.dia]) simulaRodada(q, x);
   S.ult = S.cal[S.dia]; S.dia++; S.jogos++;
-  if (S.jogos % 3 === 0) renovaMercado();
+  if (S.jogos % LISTA === 0) renovaMercado();
   talvezProposta();
   return { res, fin, pub, cresc, casa, quer, cap, tor, passou, final };
 }
@@ -396,9 +396,11 @@ function registra(e, k, eu, m, ano) { // soma uma partida; pior e melhor placar:
   const maior = (x, p, q) => !x || p - q > Math.abs(x[0] - x[1]) || (p - q === Math.abs(x[0] - x[1]) && p > Math.max(x[0], x[1]));
   if (v && maior(e.gol, a, b)) e.gol = [a, b, m[1 - c], ano, k]; if (a < b && maior(e.pior, b, a)) e.pior = [a, b, m[1 - c], ano, k];
 }
-// Carrasco: os três que mais nos venceram. Freguês: os três que mais vencemos. Valem a partir de dois e só com saldo naquele sentido.
+// Carrasco: quem nos vence. Freguês: quem vencemos. Valem a partir de dois e só com saldo naquele sentido.
+// Entre os que valem, pesa mais a força do time que a quantidade: 50 vitórias sobre um time fraco de estadual perdem para duas sobre um grande.
+const pesoRival = (id, saldo) => Math.log2(1 + saldo) * Math.exp(S.f[id] / 10);
 function rivais(e = S.est) {
-  const tres = (a, b) => Object.entries(e.adv).map(([id, x]) => ({ id: +id, x })).filter(o => o.x[a] >= 2 && o.x[a] > o.x[b]).sort((p, q) => q.x[a] - p.x[a] || p.x[b] - q.x[b] || S.f[q.id] - S.f[p.id]).slice(0, 3);
+  const tres = (a, b) => Object.entries(e.adv).map(([id, x]) => ({ id: +id, x })).filter(o => o.x[a] >= 2 && o.x[a] > o.x[b]).sort((p, q) => pesoRival(q.id, q.x[a] - q.x[b]) - pesoRival(p.id, p.x[a] - p.x[b])).slice(0, 3);
   return { car: tres(2, 0), fre: tres(0, 2) };
 }
 const tipoRival = id => { const r = rivais(); return r.car.some(o => o.id === id) ? 'carrasco' : r.fre.some(o => o.id === id) ? 'freguês' : ''; };
@@ -480,6 +482,7 @@ function recupera(s) {
 }
 
 /* ---------- mercado ---------- */
+const LISTA = 3, faltaLista = () => LISTA - S.jogos % LISTA; // a lista do mercado muda a cada LISTA jogos do clube
 const TETO = { D:58, C:67, B:77, A:99 };
 function renovaMercado() {
   const f = forcaMeu(), teto = Math.min(TETO[minhaDiv()], f + 8), todos = [...DIVS.flatMap(k => S.div[k]), ...DIV0.L, ...DIV0.W].filter(i => i !== S.eu);
@@ -604,7 +607,7 @@ function viraAno() {
   S.jog = S.jog.filter(p => { const f = p.id0 >= 36 && rnd() < .5 + (p.id0 - 36) * .2 && S.jog.length > MINIMO; if (f) sai.push(p.n); return !f; });
   if (sai.length) aviso(`Penduraram as chuteiras: ${sai.join(', ')}.`);
   const f = forcaMeu(); for (let i = 0; i < 2 && S.jog.length < LIMITE; i++) { const p = novo(criaJogador(rnd, POS[ri(i ? 1 : 0, 5)], f - 10 + S.obra.base * 1.6 + gauss() * 2, ri(17, 18), 'b' + S.prox++)); p.pot = Math.min(97, Math.round(nota(p) + 8 + S.obra.base * 2.5 + rnd() * 10)); S.jog.push(p); aviso(`${p.n}, ${POSN[p.p].toLowerCase()} de ${p.id0} anos, subiu da base.`); }
-  limpaTreino(); S.ext = []; S.res = []; S.prop = null; S.xi = S.xi.map(i => S.jog.some(p => p.id === i) ? i : null);
+  limpaTreino(); const ganho = premio.reduce((s, x) => s + x[1], 0); S.ext = ganho ? [[`Premiação de ${S.ano - 1}`, ganho]] : []; S.res = []; S.prop = null; S.xi = S.xi.map(i => S.jog.some(p => p.id === i) ? i : null);
   montaTemporada();
   return { premio, sobe, cai, forcadas };
 }

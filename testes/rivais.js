@@ -12,6 +12,9 @@ for (let i = 0; i < 2; i++) poe(ids[6], 1, 0), poe(ids[6], 0, 1); certo('confron
 const reage = (rival, a, b) => { S.tor.h = 50; S.f[ids[7]] = forcaMeu(); const r = reageTorcida({ k:'D', r:0, m:[S.eu, ids[7]] }, true, a, b, undefined, false, rival); return r.para - r.de; };
 certo('vencer carrasco alegra mais', reage('carrasco', 1, 0) > reage('', 1, 0) + 5); certo('perder para freguês irrita mais', reage('freguês', 0, 1) < reage('', 0, 1) - 5);
 certo('perder para carrasco é normal', reage('carrasco', 0, 1) === reage('', 0, 1));
+// time bom tem preferência: 50 vitórias sobre um fraco de estadual não tiram a vaga de duas sobre um forte
+funda(); { const f = [30, 60, 62, 64], t = ids.slice(0, 4); t.forEach((id, i) => { S.f[id] = f[i]; for (let q = 0; q < (i ? 2 : 50); q++) poe(id, 1, 0); }); const r = rivais().fre.map(o => o.id); certo('fraco fica fora', r.length === 3 && !r.includes(t[0])); certo('mais forte na frente', r[0] === t[3]); delete S.est.adv[t[3]]; certo('sem concorrência ele ainda vale', rivais().fre.some(o => o.id === t[0]));
+  S.est.adv = {}; t.forEach((id, i) => { for (let q = 0; q < (i ? 2 : 50); q++) poe(id, 0, 1); }); certo('carrasco também', !rivais().car.some(o => o.id === t[0])); S.est.adv = {}; S.f[t[1]] = 75; S.f[t[2]] = 78; for (let q = 0; q < 9; q++) poe(t[1], 1, 0); for (let q = 0; q < 2; q++) poe(t[2], 1, 0); certo('entre parecidos conta o retrospecto', rivais().fre[0].id === t[1]); }
 funda(); let j, n = 0; while (n < 12 && (j = ateMeuJogo())) { const P = abrePartida(j); P.ateOFim(); encerraPartida(j, P); n++; }
 const v = JSON.parse(JSON.stringify(S)); delete v.est.adv; atualizaSalvo(v);
 const ordena = o => JSON.stringify(Object.entries(o).sort()); certo('salvo antigo recupera a temporada', ordena(v.est.adv) === ordena(S.est.adv));
